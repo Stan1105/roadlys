@@ -1,0 +1,2306 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Roadly — Conciergerie de véhicules de loisirs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Geist:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root{
+    --cream:#F5F0E6;
+    --cream-2:#EBE3D2;
+    --forest:#1F2E1F;
+    --forest-2:#2D4A2D;
+    --terra:#C8552C;
+    --terra-dark:#A53E1A;
+    --gold:#E8B547;
+    --ink:#2A2520;
+    --muted:#7A6F60;
+    --border:#D9CDB6;
+    --white:#FFFCF6;
+    --danger:#B23A48;
+    --success:#3A7D44;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{font-family:'Geist',sans-serif;background:var(--cream);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+  body{min-height:100vh}
+  h1,h2,h3,h4{font-family:'Instrument Serif',serif;font-weight:400;color:var(--forest);letter-spacing:-0.01em}
+  h1{font-size:clamp(2.5rem,6vw,5rem);line-height:1.02}
+  h2{font-size:clamp(2rem,4vw,3rem);line-height:1.1}
+  h3{font-size:1.6rem;line-height:1.2}
+  h4{font-size:1.2rem}
+  a{color:inherit;text-decoration:none}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  input,select,textarea{font-family:inherit;font-size:1rem;color:var(--ink)}
+
+  /* Layout */
+  .container{max-width:1280px;margin:0 auto;padding:0 1.25rem}
+  .header{position:sticky;top:0;z-index:100;background:rgba(245,240,230,0.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+  .header-inner{display:flex;align-items:center;justify-content:space-between;padding:0.9rem 1.25rem;max-width:1280px;margin:0 auto;gap:1rem}
+  .logo{font-family:'Instrument Serif',serif;font-size:1.75rem;color:var(--forest);display:flex;align-items:center;gap:0.4rem;cursor:pointer}
+  .logo-dot{width:8px;height:8px;border-radius:50%;background:var(--terra)}
+  .nav{display:flex;gap:1.5rem;align-items:center}
+  .nav-link{font-size:0.92rem;color:var(--ink);cursor:pointer;padding:0.4rem 0;position:relative;transition:color 0.2s}
+  .nav-link:hover{color:var(--terra)}
+  .header-actions{display:flex;gap:0.5rem;align-items:center}
+
+  /* Buttons */
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:0.5rem;padding:0.7rem 1.25rem;border-radius:999px;font-weight:500;font-size:0.92rem;transition:all 0.2s;border:1px solid transparent;cursor:pointer;white-space:nowrap}
+  .btn-primary{background:var(--forest);color:var(--cream)}
+  .btn-primary:hover{background:var(--forest-2);transform:translateY(-1px)}
+  .btn-terra{background:var(--terra);color:var(--white)}
+  .btn-terra:hover{background:var(--terra-dark)}
+  .btn-ghost{background:transparent;border-color:var(--border);color:var(--forest)}
+  .btn-ghost:hover{background:var(--cream-2);border-color:var(--forest)}
+  .btn-text{padding:0.5rem 0.75rem;background:none}
+  .btn-text:hover{color:var(--terra)}
+  .btn-sm{padding:0.45rem 0.85rem;font-size:0.85rem}
+  .btn-block{width:100%}
+  .btn-danger{background:var(--danger);color:white}
+
+  /* Hero */
+  .hero{position:relative;padding:4rem 0 5rem;overflow:hidden}
+  .hero-grid{display:grid;grid-template-columns:1.1fr 0.9fr;gap:3rem;align-items:center}
+  .hero h1 .accent{font-style:italic;color:var(--terra)}
+  .hero p{font-size:1.15rem;color:var(--muted);margin:1.25rem 0 2rem;max-width:520px}
+  .hero-cta{display:flex;gap:0.75rem;flex-wrap:wrap}
+  .hero-img{position:relative;border-radius:1rem;overflow:hidden;aspect-ratio:4/5;box-shadow:0 30px 60px -20px rgba(31,46,31,0.3)}
+  .hero-img img{width:100%;height:100%;object-fit:cover;display:block}
+  .hero-badge{position:absolute;background:var(--white);padding:0.75rem 1rem;border-radius:0.75rem;box-shadow:0 10px 30px rgba(0,0,0,0.15);font-size:0.85rem}
+  .badge-tl{top:1.25rem;left:1.25rem}
+  .badge-br{bottom:1.25rem;right:1.25rem;display:flex;align-items:center;gap:0.6rem}
+  .badge-br .stars{color:var(--gold);font-size:0.9rem}
+  .hero-stat{display:inline-block;font-weight:600}
+
+  .search-bar{background:var(--white);border-radius:1rem;padding:0.75rem;display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr auto;gap:0.5rem;align-items:center;box-shadow:0 15px 40px -10px rgba(31,46,31,0.15);margin-top:2rem;max-width:920px}
+  .search-field{padding:0.6rem 0.85rem;display:flex;flex-direction:column;gap:0.2rem;border-radius:0.6rem;cursor:pointer;transition:background 0.15s}
+  .search-field:hover{background:var(--cream)}
+  .search-field label{font-size:0.7rem;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted)}
+  .search-field input,.search-field select{border:none;background:none;padding:0;font-size:0.92rem;color:var(--ink);width:100%;outline:none}
+  .search-btn{background:var(--terra);color:white;border-radius:999px;width:48px;height:48px;display:flex;align-items:center;justify-content:center;font-size:1.15rem;flex-shrink:0;border:none;cursor:pointer;transition:background 0.2s}
+  .search-btn:hover{background:var(--terra-dark)}
+
+  /* Sections */
+  .section{padding:4rem 0}
+  .section-eyebrow{font-size:0.8rem;text-transform:uppercase;letter-spacing:0.15em;color:var(--terra);font-weight:600;margin-bottom:0.6rem}
+  .section-title{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:2rem;gap:2rem;flex-wrap:wrap}
+  .section-title .title-block{max-width:600px}
+  .section-title p{color:var(--muted);margin-top:0.5rem}
+
+  /* Vehicle Grid */
+  .vehicle-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.5rem}
+  .v-card{background:var(--white);border-radius:1rem;overflow:hidden;transition:all 0.3s;cursor:pointer;border:1px solid var(--border);display:flex;flex-direction:column}
+  .v-card:hover{transform:translateY(-4px);box-shadow:0 20px 40px -15px rgba(31,46,31,0.2)}
+  .v-photo{aspect-ratio:4/3;position:relative;overflow:hidden;background:var(--cream-2)}
+  .v-photo img{width:100%;height:100%;object-fit:cover;transition:transform 0.5s}
+  .v-card:hover .v-photo img{transform:scale(1.05)}
+  .v-type{position:absolute;top:0.75rem;left:0.75rem;background:var(--white);padding:0.3rem 0.7rem;border-radius:999px;font-size:0.72rem;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;color:var(--forest)}
+  .v-fav{position:absolute;top:0.75rem;right:0.75rem;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,0.9);display:flex;align-items:center;justify-content:center;font-size:1rem;transition:all 0.2s}
+  .v-fav:hover{background:white;transform:scale(1.1)}
+  .v-fav.active{color:var(--terra)}
+  .v-info{padding:1.1rem;display:flex;flex-direction:column;gap:0.5rem;flex:1}
+  .v-header{display:flex;justify-content:space-between;align-items:flex-start;gap:0.5rem}
+  .v-title{font-family:'Instrument Serif',serif;font-size:1.35rem;color:var(--forest);line-height:1.15}
+  .v-rating{font-size:0.85rem;color:var(--ink);display:flex;align-items:center;gap:0.2rem;flex-shrink:0}
+  .v-rating .star{color:var(--gold)}
+  .v-loc{color:var(--muted);font-size:0.85rem;display:flex;align-items:center;gap:0.25rem}
+  .v-meta{display:flex;gap:0.85rem;color:var(--muted);font-size:0.82rem;margin-top:0.25rem}
+  .v-price{margin-top:auto;padding-top:0.75rem;border-top:1px dashed var(--border);display:flex;justify-content:space-between;align-items:baseline}
+  .v-price .amount{font-family:'Instrument Serif',serif;font-size:1.6rem;color:var(--terra)}
+  .v-price .unit{color:var(--muted);font-size:0.85rem}
+
+  /* How it works */
+  .how-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2rem}
+  .how-card{padding:2rem;border-radius:1rem;background:var(--white);border:1px solid var(--border);position:relative}
+  .how-num{font-family:'Instrument Serif',serif;font-style:italic;font-size:3rem;color:var(--terra);line-height:1;margin-bottom:0.5rem}
+  .how-card h3{margin-bottom:0.5rem}
+  .how-card p{color:var(--muted);font-size:0.95rem}
+
+  /* CTA banner */
+  .cta-banner{background:var(--forest);color:var(--cream);border-radius:1.5rem;padding:3.5rem;display:grid;grid-template-columns:1.2fr 1fr;gap:3rem;align-items:center;overflow:hidden;position:relative}
+  .cta-banner h2{color:var(--cream)}
+  .cta-banner h2 .accent{color:var(--gold);font-style:italic}
+  .cta-banner p{color:rgba(245,240,230,0.75);margin:1rem 0 1.75rem;max-width:480px}
+  .cta-img{aspect-ratio:5/4;border-radius:1rem;overflow:hidden}
+  .cta-img img{width:100%;height:100%;object-fit:cover}
+
+  /* Footer */
+  .footer{background:var(--forest);color:var(--cream-2);padding:3rem 0 2rem;margin-top:4rem}
+  .footer-grid{display:grid;grid-template-columns:1.5fr repeat(3,1fr);gap:2.5rem;margin-bottom:2rem}
+  .footer h4{color:var(--cream);font-family:'Geist',sans-serif;font-size:0.85rem;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:1rem;font-weight:600}
+  .footer-links{display:flex;flex-direction:column;gap:0.6rem}
+  .footer-links a{font-size:0.9rem;color:rgba(245,240,230,0.7);transition:color 0.2s}
+  .footer-links a:hover{color:var(--gold)}
+  .footer-bottom{border-top:1px solid rgba(245,240,230,0.15);padding-top:1.5rem;display:flex;justify-content:space-between;color:rgba(245,240,230,0.6);font-size:0.85rem;flex-wrap:wrap;gap:1rem}
+
+  /* Modals */
+  .modal-overlay{position:fixed;inset:0;background:rgba(31,46,31,0.6);backdrop-filter:blur(4px);z-index:1000;display:none;align-items:center;justify-content:center;padding:1rem;overflow-y:auto}
+  .modal-overlay.open{display:flex}
+  .modal{background:var(--cream);border-radius:1.25rem;max-width:560px;width:100%;max-height:92vh;overflow-y:auto;padding:2rem;position:relative;box-shadow:0 30px 60px rgba(0,0,0,0.3)}
+  .modal-lg{max-width:900px}
+  .modal-close{position:absolute;top:1rem;right:1rem;width:36px;height:36px;border-radius:50%;background:var(--cream-2);display:flex;align-items:center;justify-content:center;font-size:1.2rem;transition:all 0.2s}
+  .modal-close:hover{background:var(--terra);color:white;transform:rotate(90deg)}
+  .modal h2{margin-bottom:0.4rem}
+  .modal-sub{color:var(--muted);margin-bottom:1.5rem}
+
+  /* Forms */
+  .form-group{margin-bottom:1.1rem}
+  .form-group label{display:block;font-size:0.85rem;font-weight:500;margin-bottom:0.4rem;color:var(--forest)}
+  .form-control{width:100%;padding:0.75rem 0.9rem;border:1px solid var(--border);border-radius:0.6rem;background:var(--white);transition:all 0.15s;font-size:0.95rem}
+  .form-control:focus{outline:none;border-color:var(--terra);box-shadow:0 0 0 3px rgba(200,85,44,0.12)}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+  .form-row-3{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem}
+  .form-hint{font-size:0.78rem;color:var(--muted);margin-top:0.3rem}
+  .checkbox-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:0.5rem;margin-top:0.5rem}
+  .check-item{display:flex;align-items:center;gap:0.5rem;padding:0.55rem 0.75rem;border:1px solid var(--border);border-radius:0.5rem;cursor:pointer;background:var(--white);transition:all 0.15s;font-size:0.88rem}
+  .check-item:hover{border-color:var(--forest)}
+  .check-item input{accent-color:var(--terra)}
+  .check-item.active{background:var(--cream-2);border-color:var(--forest)}
+
+  .auth-tabs{display:flex;background:var(--cream-2);border-radius:999px;padding:0.25rem;margin-bottom:1.5rem}
+  .auth-tab{flex:1;padding:0.55rem;text-align:center;border-radius:999px;cursor:pointer;font-size:0.9rem;font-weight:500;transition:all 0.2s}
+  .auth-tab.active{background:var(--white);box-shadow:0 2px 8px rgba(0,0,0,0.08)}
+
+  /* User menu */
+  .user-menu{position:relative}
+  .user-avatar{width:40px;height:40px;border-radius:50%;background:var(--forest);color:var(--cream);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:0.9rem;cursor:pointer;border:2px solid var(--cream)}
+  .user-dropdown{position:absolute;top:calc(100% + 0.5rem);right:0;background:var(--white);border-radius:0.8rem;min-width:220px;box-shadow:0 15px 40px rgba(0,0,0,0.15);padding:0.5rem;display:none;border:1px solid var(--border)}
+  .user-dropdown.open{display:block}
+  .user-dropdown a{display:block;padding:0.6rem 0.85rem;border-radius:0.5rem;font-size:0.9rem;cursor:pointer}
+  .user-dropdown a:hover{background:var(--cream)}
+  .user-dropdown hr{border:none;border-top:1px solid var(--border);margin:0.4rem 0}
+
+  /* Notifications */
+  .notif-btn{position:relative;width:40px;height:40px;border-radius:50%;background:var(--cream-2);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:1.05rem;transition:all 0.2s}
+  .notif-btn:hover{background:var(--border)}
+  .notif-badge{position:absolute;top:-3px;right:-3px;background:var(--terra);color:white;width:18px;height:18px;border-radius:50%;font-size:0.65rem;font-weight:700;display:flex;align-items:center;justify-content:center;border:2px solid var(--cream)}
+  .notif-panel{position:absolute;top:calc(100% + 0.5rem);right:0;background:var(--white);width:380px;max-height:480px;overflow-y:auto;border-radius:0.8rem;box-shadow:0 15px 40px rgba(0,0,0,0.15);display:none;border:1px solid var(--border);z-index:200}
+  .notif-panel.open{display:block}
+  .notif-header{padding:1rem;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+  .notif-header h4{font-family:'Instrument Serif',serif;font-size:1.2rem}
+  .notif-item{padding:0.9rem 1rem;border-bottom:1px solid var(--border);cursor:pointer;display:flex;gap:0.75rem;transition:background 0.15s}
+  .notif-item:hover{background:var(--cream)}
+  .notif-item.unread{background:rgba(232,181,71,0.08)}
+  .notif-icon{width:36px;height:36px;border-radius:50%;background:var(--cream-2);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+  .notif-content{flex:1;font-size:0.88rem}
+  .notif-content .nt-title{font-weight:500;margin-bottom:0.15rem}
+  .notif-content .nt-time{color:var(--muted);font-size:0.78rem;margin-top:0.25rem}
+  .notif-empty{padding:3rem 1rem;text-align:center;color:var(--muted)}
+
+  /* Catalog page */
+  .catalog{display:grid;grid-template-columns:280px 1fr;gap:2rem;padding:2rem 0}
+  .filters{background:var(--white);border-radius:1rem;padding:1.5rem;height:fit-content;position:sticky;top:90px;border:1px solid var(--border)}
+  .filters h4{margin-bottom:1rem;font-family:'Geist',sans-serif;font-size:0.85rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--forest);font-weight:600}
+  .filter-group{margin-bottom:1.5rem;padding-bottom:1.25rem;border-bottom:1px solid var(--border)}
+  .filter-group:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+  .filter-group .label{font-size:0.78rem;color:var(--muted);margin-bottom:0.5rem;display:block}
+  .filter-chips{display:flex;flex-wrap:wrap;gap:0.4rem}
+  .chip{padding:0.4rem 0.75rem;border:1px solid var(--border);border-radius:999px;font-size:0.8rem;cursor:pointer;background:var(--white);transition:all 0.15s}
+  .chip:hover{border-color:var(--forest)}
+  .chip.active{background:var(--forest);color:var(--cream);border-color:var(--forest)}
+  .range-row{display:flex;gap:0.5rem;align-items:center}
+  .range-row input{width:100%}
+
+  .catalog-results{}
+  .catalog-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem;flex-wrap:wrap;gap:1rem}
+  .catalog-count{color:var(--muted);font-size:0.92rem}
+  .view-toggle{display:flex;gap:0.25rem;background:var(--cream-2);border-radius:999px;padding:0.25rem}
+  .view-toggle button{padding:0.4rem 0.85rem;border-radius:999px;font-size:0.85rem;transition:all 0.2s}
+  .view-toggle button.active{background:var(--white);box-shadow:0 2px 6px rgba(0,0,0,0.06)}
+
+  #map{height:600px;border-radius:1rem;border:1px solid var(--border)}
+
+  /* Vehicle Detail */
+  .detail{padding:2rem 0}
+  .gallery{display:grid;grid-template-columns:2fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:0.5rem;border-radius:1rem;overflow:hidden;margin-bottom:2rem;aspect-ratio:16/9}
+  .gallery img{width:100%;height:100%;object-fit:cover;cursor:pointer;transition:opacity 0.2s}
+  .gallery img:hover{opacity:0.92}
+  .gallery img:first-child{grid-row:span 2}
+  .detail-grid{display:grid;grid-template-columns:1.4fr 0.9fr;gap:3rem}
+  .detail-header h1{font-size:2.5rem;line-height:1.1;margin-bottom:0.5rem}
+  .detail-meta{display:flex;gap:1rem;color:var(--muted);font-size:0.95rem;margin-bottom:1.5rem;flex-wrap:wrap}
+  .detail-section{margin:2rem 0;padding-bottom:2rem;border-bottom:1px solid var(--border)}
+  .detail-section h3{margin-bottom:1rem}
+  .feat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:0.85rem}
+  .feat-item{display:flex;align-items:center;gap:0.6rem;color:var(--ink)}
+  .feat-icon{width:30px;height:30px;border-radius:50%;background:var(--cream-2);display:flex;align-items:center;justify-content:center;font-size:0.9rem;flex-shrink:0}
+  .specs-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:0.5rem 1.5rem}
+  .spec{display:flex;justify-content:space-between;padding:0.5rem 0;border-bottom:1px dashed var(--border)}
+  .spec .lbl{color:var(--muted);font-size:0.88rem}
+  .spec .val{font-weight:500}
+
+  .booking-card{background:var(--white);border:1px solid var(--border);border-radius:1rem;padding:1.5rem;position:sticky;top:90px;box-shadow:0 10px 30px rgba(31,46,31,0.08)}
+  .booking-price{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:1.25rem;padding-bottom:1rem;border-bottom:1px solid var(--border)}
+  .booking-price .amt{font-family:'Instrument Serif',serif;font-size:2.25rem;color:var(--terra)}
+  .booking-price .unit{color:var(--muted)}
+  .price-breakdown{margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border);font-size:0.9rem}
+  .price-line{display:flex;justify-content:space-between;padding:0.35rem 0;color:var(--muted)}
+  .price-line.total{color:var(--ink);font-weight:600;font-size:1.05rem;padding-top:0.6rem;border-top:1px solid var(--border);margin-top:0.5rem}
+
+  /* Dashboard */
+  .dash{padding:2rem 0}
+  .dash-head{margin-bottom:2rem}
+  .dash-tabs{display:flex;gap:0.4rem;border-bottom:1px solid var(--border);margin-bottom:2rem;overflow-x:auto;padding-bottom:0}
+  .dash-tab{padding:0.85rem 1.25rem;cursor:pointer;font-size:0.92rem;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap;transition:all 0.2s}
+  .dash-tab:hover{color:var(--forest)}
+  .dash-tab.active{color:var(--terra);border-bottom-color:var(--terra);font-weight:500}
+
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:2.5rem}
+  .stat-card{background:var(--white);border-radius:1rem;padding:1.25rem;border:1px solid var(--border)}
+  .stat-label{font-size:0.78rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--muted);margin-bottom:0.5rem}
+  .stat-value{font-family:'Instrument Serif',serif;font-size:2.25rem;color:var(--forest);line-height:1}
+  .stat-trend{font-size:0.82rem;color:var(--success);margin-top:0.4rem}
+
+  .booking-list{background:var(--white);border-radius:1rem;overflow:hidden;border:1px solid var(--border)}
+  .booking-row{display:grid;grid-template-columns:80px 1fr 1fr 1fr 100px 130px;gap:1rem;padding:1rem 1.25rem;align-items:center;border-bottom:1px solid var(--border);transition:background 0.15s}
+  .booking-row:last-child{border-bottom:none}
+  .booking-row:hover{background:var(--cream)}
+  .booking-row.head{background:var(--cream-2);font-size:0.78rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--muted);font-weight:600}
+  .br-thumb{width:64px;height:48px;border-radius:0.4rem;object-fit:cover;background:var(--cream-2)}
+  .status{display:inline-flex;padding:0.25rem 0.65rem;border-radius:999px;font-size:0.74rem;font-weight:600;text-transform:uppercase;letter-spacing:0.05em}
+  .status.pending{background:#FFF4D6;color:#8C6D1F}
+  .status.confirmed{background:#D6F2DC;color:#1F5C2A}
+  .status.completed{background:#E0E0E0;color:#444}
+  .status.cancelled{background:#FCE0E2;color:#8C1F25}
+
+  .empty{padding:4rem 2rem;text-align:center;color:var(--muted);background:var(--white);border-radius:1rem;border:1px dashed var(--border)}
+  .empty h3{margin-bottom:0.5rem}
+
+  /* Calendar */
+  .calendar{background:var(--white);border-radius:0.8rem;padding:1rem;border:1px solid var(--border)}
+  .cal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem}
+  .cal-header button{padding:0.3rem 0.6rem;border-radius:0.4rem;font-size:1rem}
+  .cal-header button:hover{background:var(--cream)}
+  .cal-month{font-family:'Instrument Serif',serif;font-size:1.25rem}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+  .cal-dow{text-align:center;font-size:0.72rem;color:var(--muted);padding:0.5rem 0;font-weight:600;text-transform:uppercase}
+  .cal-day{aspect-ratio:1;display:flex;align-items:center;justify-content:center;font-size:0.85rem;border-radius:0.35rem;cursor:pointer;transition:all 0.15s}
+  .cal-day:hover:not(.disabled){background:var(--cream-2)}
+  .cal-day.disabled{color:var(--border);cursor:not-allowed}
+  .cal-day.unavail{background:#FCE0E2;color:#8C1F25;text-decoration:line-through}
+  .cal-day.start,.cal-day.end{background:var(--terra);color:white}
+  .cal-day.in-range{background:rgba(200,85,44,0.18)}
+
+  /* Photo upload */
+  .photo-uploader{border:2px dashed var(--border);border-radius:0.8rem;padding:2rem;text-align:center;cursor:pointer;transition:all 0.2s}
+  .photo-uploader:hover{border-color:var(--terra);background:var(--cream)}
+  .photo-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:0.5rem;margin-top:0.75rem}
+  .photo-thumb{aspect-ratio:1;border-radius:0.5rem;overflow:hidden;position:relative;background:var(--cream-2)}
+  .photo-thumb img{width:100%;height:100%;object-fit:cover}
+  .photo-remove{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,0.6);color:white;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:0.85rem}
+
+  /* Toast */
+  .toast{position:fixed;bottom:2rem;right:2rem;background:var(--forest);color:var(--cream);padding:1rem 1.25rem;border-radius:0.75rem;box-shadow:0 15px 40px rgba(0,0,0,0.2);z-index:2000;display:flex;align-items:center;gap:0.6rem;transform:translateY(120%);transition:transform 0.3s;max-width:380px}
+  .toast.show{transform:translateY(0)}
+  .toast.success{background:var(--success)}
+  .toast.error{background:var(--danger)}
+
+  /* Contract */
+  .contract{background:white;padding:3rem;max-width:800px;margin:0 auto;border-radius:0.5rem;font-size:0.9rem;line-height:1.6}
+  .contract h1{font-size:1.8rem;text-align:center;margin-bottom:0.4rem}
+  .contract h2{font-size:1.2rem;margin:1.5rem 0 0.6rem;color:var(--forest)}
+  .contract-head{text-align:center;margin-bottom:2rem;padding-bottom:1rem;border-bottom:2px solid var(--forest)}
+  .contract-meta{display:grid;grid-template-columns:1fr 1fr;gap:2rem;margin:1.5rem 0}
+  .contract-meta .box{padding:1rem;background:#F8F6F0;border-radius:0.5rem}
+  .contract-meta h4{font-size:0.8rem;text-transform:uppercase;color:var(--muted);margin-bottom:0.5rem;letter-spacing:0.05em}
+  .contract-table{width:100%;border-collapse:collapse;margin:1rem 0}
+  .contract-table th,.contract-table td{padding:0.6rem;text-align:left;border-bottom:1px solid #DDD}
+  .contract-table th{background:#F8F6F0;font-size:0.82rem;text-transform:uppercase;letter-spacing:0.05em}
+  .signatures{display:grid;grid-template-columns:1fr 1fr;gap:3rem;margin-top:3rem;padding-top:2rem;border-top:1px solid #DDD}
+  .sig-box{text-align:center}
+  .sig-line{border-top:1px solid #333;margin-top:3rem;padding-top:0.5rem;font-size:0.82rem;color:var(--muted)}
+
+  @media print{
+    body{background:white}
+    .header,.footer,.no-print{display:none !important}
+    .contract{box-shadow:none;padding:0}
+  }
+
+  /* Responsive */
+  @media (max-width:900px){
+    .hero-grid{grid-template-columns:1fr;gap:2rem}
+    .hero-img{max-height:480px}
+    .search-bar{grid-template-columns:1fr 1fr;gap:0.5rem}
+    .search-btn{grid-column:span 2;width:100%;border-radius:0.6rem;height:48px}
+    .how-grid{grid-template-columns:1fr}
+    .cta-banner{grid-template-columns:1fr;padding:2rem}
+    .footer-grid{grid-template-columns:1fr 1fr}
+    .catalog{grid-template-columns:1fr}
+    .filters{position:static}
+    .detail-grid{grid-template-columns:1fr}
+    .booking-card{position:static}
+    .stat-grid{grid-template-columns:repeat(2,1fr)}
+    .booking-row{grid-template-columns:60px 1fr 1fr;font-size:0.85rem}
+    .booking-row > :nth-child(n+4):not(.head .br-stat){display:none}
+    .gallery{grid-template-columns:1fr;grid-template-rows:auto;aspect-ratio:auto}
+    .gallery img{height:200px}
+    .gallery img:first-child{height:300px}
+    .nav{display:none}
+    .form-row,.form-row-3{grid-template-columns:1fr}
+    .notif-panel{width:320px;right:-60px}
+  }
+
+  .hidden{display:none !important}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-inner">
+    <div class="logo" onclick="route('home')">
+      <span class="logo-dot"></span>
+      Roadly
+    </div>
+    <nav class="nav">
+      <a class="nav-link" onclick="route('catalog')">Louer un véhicule</a>
+      <a class="nav-link" onclick="route('list-vehicle')">Mettre en location</a>
+      <a class="nav-link" onclick="route('how')">Comment ça marche</a>
+    </nav>
+    <div class="header-actions" id="headerActions"></div>
+  </div>
+</header>
+
+<!-- MAIN -->
+<main id="app"></main>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="logo" style="color:var(--cream);margin-bottom:0.75rem">
+          <span class="logo-dot"></span>
+          Roadly
+        </div>
+        <p style="color:rgba(245,240,230,0.7);font-size:0.9rem;max-width:280px">La conciergerie qui simplifie la location de véhicules de loisirs entre particuliers.</p>
+        <p id="footerContact" style="color:rgba(245,240,230,0.7);font-size:0.85rem;max-width:280px;margin-top:0.75rem"></p>
+      </div>
+      <div>
+        <h4>Louer</h4>
+        <div class="footer-links">
+          <a onclick="route('catalog')">Catalogue</a>
+          <a onclick="route('how')">Comment ça marche</a>
+          <a>Assurance & garanties</a>
+          <a>Centre d'aide</a>
+        </div>
+      </div>
+      <div>
+        <h4>Propriétaires</h4>
+        <div class="footer-links">
+          <a onclick="route('list-vehicle')">Mettre en location</a>
+          <a>Calculer mes revenus</a>
+          <a>Conciergerie premium</a>
+          <a>FAQ propriétaires</a>
+        </div>
+      </div>
+      <div>
+        <h4>Roadly</h4>
+        <div class="footer-links">
+          <a>À propos</a>
+          <a>Conditions</a>
+          <a>Confidentialité</a>
+          <a>Contact</a>
+        </div>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2026 Roadly · Conciergerie de véhicules de loisirs</span>
+      <span>Made with care in France 🇫🇷</span>
+    </div>
+  </div>
+</footer>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="authModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('authModal')">×</button>
+    <h2>Bienvenue</h2>
+    <p class="modal-sub">Connecte-toi ou crée un compte pour louer & mettre en location.</p>
+    <div class="auth-tabs">
+      <div class="auth-tab active" onclick="switchAuth('login')" id="tabLogin">Connexion</div>
+      <div class="auth-tab" onclick="switchAuth('register')" id="tabRegister">Inscription</div>
+    </div>
+    <div id="authForm"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="bookingModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('bookingModal')">×</button>
+    <div id="bookingModalContent"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="contractModal">
+  <div class="modal modal-lg" style="padding:0;background:white">
+    <button class="modal-close no-print" onclick="closeModal('contractModal')">×</button>
+    <div id="contractContent"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================
+   ROADLY — Conciergerie de véhicules de loisirs
+   Single-file MVP : auth, catalogue, réservation, contrat,
+   dashboard propriétaire/locataire, notifications.
+   ============================================================ */
+
+// ------- STATE & STORAGE -------
+const STORE_KEY = 'roadly_state_v1';
+const SESSION_KEY = 'roadly_session_user_v1';
+const API_STATE_URL = '/api/state';
+const DEFAULT_SETTINGS = {
+  commissionRate: 15,
+  serviceFeeRate: 6,
+  siteAddress: 'Bordeaux, France',
+  sitePhone: '+33 6 00 00 00 00',
+  siteEmail: 'contact@roadly.fr',
+  companyName: 'Roadly Conciergerie'
+};
+
+let syncTimer = null;
+let state = loadState();
+
+function loadState(){
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) return withSession(migrateState(JSON.parse(raw)));
+  } catch(e) {}
+  return withSession(seedState());
+}
+function persistableState(){
+  const { currentUserId, ...data } = state;
+  return data;
+}
+function withSession(data){
+  data.currentUserId = localStorage.getItem(SESSION_KEY) || null;
+  return data;
+}
+async function hydrateState(){
+  try {
+    const res = await fetch(API_STATE_URL, { headers: { 'accept': 'application/json' } });
+    if(!res.ok) throw new Error('Backend indisponible');
+    const data = await res.json();
+    if(data.state){
+      state = withSession(migrateState(data.state));
+      localStorage.setItem(STORE_KEY, JSON.stringify(persistableState()));
+      render();
+    } else {
+      saveState();
+    }
+  } catch(e) {
+    toast('Mode hors ligne : données locales utilisées', 'error');
+  }
+}
+function saveState(){
+  if(state.currentUserId){
+    localStorage.setItem(SESSION_KEY, state.currentUserId);
+  } else {
+    localStorage.removeItem(SESSION_KEY);
+  }
+  localStorage.setItem(STORE_KEY, JSON.stringify(persistableState()));
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(syncState, 250);
+}
+async function syncState(){
+  try {
+    const res = await fetch(API_STATE_URL, {
+      method:'PUT',
+      headers:{ 'content-type':'application/json' },
+      body:JSON.stringify({ state:persistableState() })
+    });
+    if(!res.ok) throw new Error('Synchronisation refusée');
+  } catch(e) {
+    console.warn('Backend sync failed', e);
+    toast('Sauvegarde distante impossible pour le moment', 'error');
+  }
+}
+
+function migrateState(data){
+  data.settings = {...DEFAULT_SETTINGS, ...(data.settings || {})};
+  data.users = data.users || [];
+  data.vehicles = data.vehicles || [];
+  data.bookings = data.bookings || [];
+  data.notifications = data.notifications || [];
+  data.favorites = data.favorites || {};
+  if(!data.users.some(u=>u.email==='admin@roadly.fr')){
+    data.users.unshift(adminUser(Date.now()));
+  }
+  return data;
+}
+
+function adminUser(now){
+  return {
+    id:'admin', email:'admin@roadly.fr', password:'admin1105', name:'Administrateur Roadly',
+    phone:DEFAULT_SETTINGS.sitePhone, address:DEFAULT_SETTINGS.siteAddress, avatar:'AR',
+    isOwner:true, isRenter:true, isAdmin:true, createdAt:now
+  };
+}
+
+function settings(){ return state.settings || DEFAULT_SETTINGS; }
+function commissionRate(){ return Number(settings().commissionRate || DEFAULT_SETTINGS.commissionRate) / 100; }
+function serviceFeeRate(){ return Number(settings().serviceFeeRate || DEFAULT_SETTINGS.serviceFeeRate) / 100; }
+
+function seedState(){
+  const now = Date.now();
+  return {
+    currentUserId: null,
+    settings: {...DEFAULT_SETTINGS},
+    users: [
+      adminUser(now),
+      {id:'u1', email:'marie@demo.fr', password:'demo', name:'Marie Dupont', phone:'+33 6 12 34 56 78', address:'Bordeaux, France', avatar:'MD', isOwner:true, isRenter:true, createdAt:now},
+      {id:'u2', email:'paul@demo.fr', password:'demo', name:'Paul Martin', phone:'+33 6 98 76 54 32', address:'Lyon, France', avatar:'PM', isOwner:false, isRenter:true, createdAt:now}
+    ],
+    vehicles: sampleVehicles(),
+    bookings: [
+      {id:'b1', vehicleId:'v1', renterId:'u2', startDate:'2026-06-12', endDate:'2026-06-19', totalPrice:840, commission:126, status:'confirmed', createdAt:now-86400000*3, message:'Pour les vacances en famille.'}
+    ],
+    notifications: [
+      {id:'n1', userId:'u1', type:'booking', message:'Nouvelle réservation reçue pour le Vintage Westfalia', read:false, createdAt:now-86400000*3, link:{type:'booking', id:'b1'}},
+      {id:'n2', userId:'u2', type:'confirmation', message:'Ta réservation pour le Vintage Westfalia est confirmée', read:false, createdAt:now-86400000*2, link:{type:'booking', id:'b1'}}
+    ],
+    favorites: {}
+  };
+}
+
+function sampleVehicles(){
+  const now = Date.now();
+  return [
+    {
+      id:'v1', ownerId:'u1', type:'Van aménagé', brand:'Volkswagen', model:'Westfalia T3', year:1989,
+      capacity:4, beds:2, location:'Bordeaux', lat:44.8378, lng:-0.5792,
+      pricePerDay:120, deposit:1500, mileagePerDay:200, minDays:3,
+      description:"Un combi mythique restauré avec soin. Toit relevable, kitchenette équipée, sièges-couchette à l'arrière. Parfait pour les escapades en couple ou en petite famille. Roule comme un charme.",
+      equipment:['kitchenette','frigo','chauffage','panneau-solaire','douche-exterieure','wifi','GPS'],
+      rules:['Non-fumeur','Animaux acceptés','Permis B suffisant'],
+      photos:[
+        'https://images.unsplash.com/photo-1543465077-db45d34b88a5?w=900',
+        'https://images.unsplash.com/photo-1523987355523-c7b5b0dd90a7?w=900',
+        'https://images.unsplash.com/photo-1533778815668-cae040946cc4?w=900',
+        'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=900'
+      ],
+      rating:4.9, reviewCount:32, unavailable:[], createdAt:now-86400000*30
+    },
+    {
+      id:'v2', ownerId:'u1', type:'Camping-car', brand:'Adria', model:'Matrix Axess 600 SC', year:2022,
+      capacity:4, beds:4, location:'Toulouse', lat:43.6047, lng:1.4442,
+      pricePerDay:165, deposit:2500, mileagePerDay:250, minDays:5,
+      description:"Profilé compact, idéal pour familles ou couples avec enfants. Lit pavillon, douche/WC séparés, grande capacité de stockage. Très bien entretenu, sert peu.",
+      equipment:['kitchenette','frigo','chauffage','douche','wc','tv','wifi','GPS','climatisation','porte-velos'],
+      rules:['Non-fumeur','Animaux refusés','Permis B suffisant','Caution carte de crédit'],
+      photos:[
+        'https://images.unsplash.com/photo-1626958390861-acc1ec5e9bbe?w=900',
+        'https://images.unsplash.com/photo-1597920469888-cd75c30bd5c8?w=900',
+        'https://images.unsplash.com/photo-1564013434775-f71db0030976?w=900',
+        'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=900'
+      ],
+      rating:4.7, reviewCount:18, unavailable:[], createdAt:now-86400000*45
+    },
+    {
+      id:'v3', ownerId:'u1', type:'Fourgon', brand:'Mercedes', model:'Sprinter Aménagé', year:2021,
+      capacity:2, beds:2, location:'Biarritz', lat:43.4832, lng:-1.5586,
+      pricePerDay:145, deposit:2000, mileagePerDay:300, minDays:4,
+      description:"Sprinter aménagé surfeur. Porte-planches intégré, douche extérieure, panneaux solaires 400W. Conçu pour l'aventure et l'autonomie totale.",
+      equipment:['kitchenette','frigo','chauffage','panneau-solaire','douche-exterieure','wifi','porte-planches'],
+      rules:['Non-fumeur','Animaux acceptés','Permis B suffisant'],
+      photos:[
+        'https://images.unsplash.com/photo-1561361398-a8d72f2dad8e?w=900',
+        'https://images.unsplash.com/photo-1543465077-db45d34b88a5?w=900',
+        'https://images.unsplash.com/photo-1523987355523-c7b5b0dd90a7?w=900'
+      ],
+      rating:5.0, reviewCount:24, unavailable:[], createdAt:now-86400000*60
+    },
+    {
+      id:'v4', ownerId:'u1', type:'Caravane', brand:'Eriba', model:'Touring Familia', year:2020,
+      capacity:5, beds:5, location:'Annecy', lat:45.8992, lng:6.1294,
+      pricePerDay:75, deposit:800, mileagePerDay:0, minDays:3,
+      description:"Caravane iconique tractable avec n'importe quel véhicule équipé d'un attelage. Familiale, légère, économique. Idéale pour des vacances en camping.",
+      equipment:['kitchenette','frigo','chauffage','wc','auvent'],
+      rules:['Non-fumeur','Animaux acceptés','Attelage requis'],
+      photos:[
+        'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=900',
+        'https://images.unsplash.com/photo-1533778815668-cae040946cc4?w=900',
+        'https://images.unsplash.com/photo-1551522435-a13afa10f103?w=900'
+      ],
+      rating:4.6, reviewCount:11, unavailable:[], createdAt:now-86400000*90
+    },
+    {
+      id:'v5', ownerId:'u1', type:'Camion aménagé', brand:'Iveco', model:'Daily 4x4 Expedition', year:2023,
+      capacity:4, beds:4, location:'Chamonix', lat:45.9237, lng:6.8694,
+      pricePerDay:220, deposit:3500, mileagePerDay:200, minDays:7,
+      description:"Camion d'expédition tout-terrain. Capacité d'autonomie d'une semaine. Douche/WC chimique, chauffage diesel, réservoirs eau 200L. Pour partir vraiment loin.",
+      equipment:['kitchenette','frigo','chauffage','panneau-solaire','douche','wc','wifi','GPS','treuil','4x4'],
+      rules:['Non-fumeur','Animaux acceptés','Permis B suffisant','Expérience tout-terrain recommandée'],
+      photos:[
+        'https://images.unsplash.com/photo-1542319630-d8b30b6a9d8d?w=900',
+        'https://images.unsplash.com/photo-1597920469888-cd75c30bd5c8?w=900',
+        'https://images.unsplash.com/photo-1626958390861-acc1ec5e9bbe?w=900'
+      ],
+      rating:4.8, reviewCount:7, unavailable:[], createdAt:now-86400000*15
+    },
+    {
+      id:'v6', ownerId:'u1', type:'Camping-car', brand:'Pilote', model:'Galaxy G740', year:2024,
+      capacity:6, beds:6, location:'La Rochelle', lat:46.1591, lng:-1.1520,
+      pricePerDay:185, deposit:3000, mileagePerDay:250, minDays:5,
+      description:"Intégral 6 places homologuées. Lit pavillon électrique, salle d'eau spacieuse, double plancher. Le confort d'un grand pour les familles nombreuses.",
+      equipment:['kitchenette','frigo','chauffage','douche','wc','tv','wifi','GPS','climatisation','porte-velos','panneau-solaire'],
+      rules:['Non-fumeur','Animaux refusés','Permis B suffisant'],
+      photos:[
+        'https://images.unsplash.com/photo-1597920469888-cd75c30bd5c8?w=900',
+        'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=900',
+        'https://images.unsplash.com/photo-1564013434775-f71db0030976?w=900'
+      ],
+      rating:4.9, reviewCount:14, unavailable:[], createdAt:now-86400000*20
+    }
+  ];
+}
+
+// ------- HELPERS -------
+const $ = (id)=>document.getElementById(id);
+const fmtPrice = (n)=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(n);
+const fmtDate = (s)=>new Date(s).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});
+const fmtDateShort = (s)=>new Date(s).toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+const esc = (s='')=>String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const daysBetween = (a,b)=>Math.max(1,Math.ceil((new Date(b)-new Date(a))/86400000));
+const uid = ()=>Math.random().toString(36).slice(2,11);
+const timeAgo = (ts)=>{
+  const diff = (Date.now()-ts)/1000;
+  if(diff<60) return 'à l\'instant';
+  if(diff<3600) return Math.floor(diff/60)+' min';
+  if(diff<86400) return Math.floor(diff/3600)+' h';
+  return Math.floor(diff/86400)+' j';
+};
+
+function currentUser(){ return state.users.find(u=>u.id===state.currentUserId); }
+
+function toast(msg, type='success'){
+  const t = $('toast');
+  t.className = 'toast '+type;
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=>t.classList.remove('show'), 3500);
+}
+
+function openModal(id){ $(id).classList.add('open') }
+function closeModal(id){ $(id).classList.remove('open') }
+
+// ------- ROUTING -------
+let currentRoute = 'home';
+let routeParams = {};
+
+function route(name, params={}){
+  currentRoute = name;
+  routeParams = params;
+  window.scrollTo(0,0);
+  render();
+}
+
+window.addEventListener('hashchange', ()=>{
+  const h = window.location.hash.slice(1);
+  if(h) route(h);
+});
+
+// ------- RENDER -------
+function render(){
+  renderHeader();
+  renderFooterContact();
+  const app = $('app');
+  switch(currentRoute){
+    case 'home': app.innerHTML = viewHome(); break;
+    case 'catalog': app.innerHTML = viewCatalog(); bindCatalog(); break;
+    case 'vehicle': app.innerHTML = viewVehicle(routeParams.id); bindVehicle(routeParams.id); break;
+    case 'list-vehicle': app.innerHTML = viewListVehicle(); bindListVehicle(); break;
+    case 'dashboard': app.innerHTML = viewDashboard(routeParams.tab||'overview'); break;
+    case 'how': app.innerHTML = viewHow(); break;
+    default: app.innerHTML = viewHome();
+  }
+}
+
+function renderFooterContact(){
+  const el = $('footerContact');
+  if(!el) return;
+  const s = settings();
+  el.innerHTML = `${esc(s.siteAddress)}<br>${esc(s.sitePhone)}<br>${esc(s.siteEmail)}`;
+}
+
+// ------- HEADER -------
+function renderHeader(){
+  const u = currentUser();
+  const ha = $('headerActions');
+  if(!u){
+    ha.innerHTML = `
+      <button class="btn btn-ghost btn-sm" onclick="openAuth('login')">Connexion</button>
+      <button class="btn btn-terra btn-sm" onclick="openAuth('register')">Créer un compte</button>
+    `;
+  } else {
+    const unread = state.notifications.filter(n=>n.userId===u.id && !n.read).length;
+    ha.innerHTML = `
+      <div style="position:relative">
+        <button class="notif-btn" onclick="toggleNotif(event)">
+          🔔 ${unread>0?`<span class="notif-badge">${unread}</span>`:''}
+        </button>
+        <div class="notif-panel" id="notifPanel"></div>
+      </div>
+      <div class="user-menu" style="position:relative">
+        <div class="user-avatar" onclick="toggleUserMenu(event)" title="${u.name}">${u.avatar||u.name[0]}</div>
+        <div class="user-dropdown" id="userDropdown">
+          <a onclick="route('dashboard')">Mon espace</a>
+          <a onclick="route('dashboard',{tab:'bookings'})">Mes réservations</a>
+          <a onclick="route('dashboard',{tab:'my-vehicles'})">Mes véhicules</a>
+          <a onclick="route('dashboard',{tab:'earnings'})">Mes revenus</a>
+          ${u.isAdmin ? `<a onclick="route('dashboard',{tab:'admin'})">Administration</a>` : ''}
+          <hr/>
+          <a onclick="route('list-vehicle')">+ Mettre en location</a>
+          <hr/>
+          <a onclick="logout()">Se déconnecter</a>
+        </div>
+      </div>
+    `;
+  }
+}
+
+// Close dropdowns on outside click
+document.addEventListener('click', (e)=>{
+  if(!e.target.closest('.user-menu')) $('userDropdown')?.classList.remove('open');
+  if(!e.target.closest('.notif-btn') && !e.target.closest('.notif-panel')) $('notifPanel')?.classList.remove('open');
+});
+
+function toggleUserMenu(e){
+  e.stopPropagation();
+  $('userDropdown').classList.toggle('open');
+  $('notifPanel')?.classList.remove('open');
+}
+function toggleNotif(e){
+  e.stopPropagation();
+  const u = currentUser();
+  if(!u) return;
+  const panel = $('notifPanel');
+  panel.classList.toggle('open');
+  $('userDropdown')?.classList.remove('open');
+  if(panel.classList.contains('open')) renderNotifPanel();
+}
+function renderNotifPanel(){
+  const u = currentUser();
+  const items = state.notifications.filter(n=>n.userId===u.id).sort((a,b)=>b.createdAt-a.createdAt);
+  const html = `
+    <div class="notif-header">
+      <h4>Notifications</h4>
+      <button class="btn-text btn-sm" onclick="markAllRead()">Tout lire</button>
+    </div>
+    ${items.length===0
+      ? `<div class="notif-empty">Aucune notification</div>`
+      : items.map(n=>{
+          const ico = n.type==='booking'?'📅':n.type==='confirmation'?'✓':n.type==='message'?'💬':'🔔';
+          return `<div class="notif-item ${n.read?'':'unread'}" onclick="readNotif('${n.id}')">
+            <div class="notif-icon">${ico}</div>
+            <div class="notif-content">
+              <div class="nt-title">${n.message}</div>
+              <div class="nt-time">${timeAgo(n.createdAt)}</div>
+            </div>
+          </div>`;
+        }).join('')
+    }
+  `;
+  $('notifPanel').innerHTML = html;
+}
+function readNotif(id){
+  const n = state.notifications.find(x=>x.id===id);
+  if(!n) return;
+  n.read = true;
+  saveState();
+  renderHeader();
+  $('notifPanel').classList.add('open');
+  renderNotifPanel();
+  if(n.link?.type==='booking') route('dashboard',{tab:'bookings'});
+}
+function markAllRead(){
+  const u = currentUser();
+  state.notifications.forEach(n=>{ if(n.userId===u.id) n.read=true });
+  saveState();
+  renderHeader();
+  renderNotifPanel();
+}
+
+function pushNotif(userId, type, message, link=null){
+  state.notifications.push({
+    id:uid(), userId, type, message, read:false, createdAt:Date.now(), link
+  });
+  saveState();
+  renderHeader();
+}
+
+// ------- AUTH -------
+function openAuth(mode='login'){
+  switchAuth(mode);
+  openModal('authModal');
+}
+function switchAuth(mode){
+  $('tabLogin').classList.toggle('active', mode==='login');
+  $('tabRegister').classList.toggle('active', mode==='register');
+  if(mode==='login'){
+    $('authForm').innerHTML = `
+      <div class="form-group">
+        <label>Email</label>
+        <input class="form-control" id="liEmail" type="email" placeholder="ex: admin@roadly.fr" value="admin@roadly.fr"/>
+      </div>
+      <div class="form-group">
+        <label>Mot de passe</label>
+        <input class="form-control" id="liPass" type="password" placeholder="Mot de passe"/>
+        <div class="form-hint">Utilise ton compte administrateur pour gérer le site.</div>
+      </div>
+      <button class="btn btn-terra btn-block" onclick="doLogin()">Se connecter</button>
+    `;
+  } else {
+    $('authForm').innerHTML = `
+      <div class="form-group">
+        <label>Nom complet</label>
+        <input class="form-control" id="rgName" placeholder="Marie Dupont"/>
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input class="form-control" id="rgEmail" type="email" placeholder="marie@exemple.fr"/>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Téléphone</label>
+          <input class="form-control" id="rgPhone" placeholder="+33 6 ..."/>
+        </div>
+        <div class="form-group">
+          <label>Ville</label>
+          <input class="form-control" id="rgCity" placeholder="Bordeaux"/>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Mot de passe</label>
+        <input class="form-control" id="rgPass" type="password" placeholder="•••••••"/>
+      </div>
+      <button class="btn btn-terra btn-block" onclick="doRegister()">Créer mon compte</button>
+    `;
+  }
+}
+function doLogin(){
+  const email = $('liEmail').value.trim().toLowerCase();
+  const pass = $('liPass').value;
+  const u = state.users.find(x=>x.email===email && x.password===pass);
+  if(!u){ toast('Email ou mot de passe invalide', 'error'); return; }
+  state.currentUserId = u.id;
+  localStorage.setItem(SESSION_KEY, u.id);
+  closeModal('authModal');
+  renderHeader();
+  toast('Bienvenue '+u.name.split(' ')[0]+' !');
+}
+function doRegister(){
+  const name = $('rgName').value.trim();
+  const email = $('rgEmail').value.trim().toLowerCase();
+  const phone = $('rgPhone').value.trim();
+  const city = $('rgCity').value.trim();
+  const pass = $('rgPass').value;
+  if(!name||!email||!pass){ toast('Remplis les champs obligatoires','error'); return; }
+  if(state.users.some(u=>u.email===email)){ toast('Email déjà utilisé','error'); return; }
+  const u = {
+    id:uid(), email, password:pass, name, phone, address:city,
+    avatar: name.split(' ').map(s=>s[0]).join('').toUpperCase().slice(0,2),
+    isOwner:true, isRenter:true, createdAt:Date.now()
+  };
+  state.users.push(u);
+  state.currentUserId = u.id;
+  saveState();
+  closeModal('authModal');
+  renderHeader();
+  toast('Compte créé. Bienvenue !');
+}
+function logout(){
+  state.currentUserId = null;
+  localStorage.removeItem(SESSION_KEY);
+  route('home');
+  toast('À bientôt !');
+}
+
+// ------- VIEW: HOME -------
+function viewHome(){
+  const featured = state.vehicles.slice(0,3);
+  return `
+    <section class="hero">
+      <div class="container">
+        <div class="hero-grid">
+          <div>
+            <div class="section-eyebrow">Conciergerie de véhicules de loisirs</div>
+            <h1>L'aventure <span class="accent">commence</span> ici.</h1>
+            <p>Louez ou mettez en location vans, camping-cars, caravanes et fourgons aménagés. On s'occupe du contrat, des paiements et de l'assurance — vous prenez la route.</p>
+            <div class="hero-cta">
+              <button class="btn btn-terra" onclick="route('catalog')">Trouver mon véhicule →</button>
+              <button class="btn btn-ghost" onclick="route('list-vehicle')">Mettre en location</button>
+            </div>
+            <div class="search-bar">
+              <div class="search-field">
+                <label>Où</label>
+                <input id="hSearchLoc" placeholder="Ville, région..." />
+              </div>
+              <div class="search-field">
+                <label>Type</label>
+                <select id="hSearchType">
+                  <option value="">Tous</option>
+                  <option>Van aménagé</option>
+                  <option>Camping-car</option>
+                  <option>Fourgon</option>
+                  <option>Caravane</option>
+                  <option>Camion aménagé</option>
+                </select>
+              </div>
+              <div class="search-field">
+                <label>Départ</label>
+                <input id="hSearchStart" type="date" />
+              </div>
+              <div class="search-field">
+                <label>Retour</label>
+                <input id="hSearchEnd" type="date" />
+              </div>
+              <button class="search-btn" onclick="doHomeSearch()">→</button>
+            </div>
+          </div>
+          <div class="hero-img">
+            <img src="https://images.unsplash.com/photo-1543465077-db45d34b88a5?w=1200" alt="Van"/>
+            <div class="hero-badge badge-tl">
+              <span class="hero-stat">${state.vehicles.length}+</span> véhicules disponibles
+            </div>
+            <div class="hero-badge badge-br">
+              <span class="stars">★★★★★</span>
+              <span><b>4.9</b> · 200+ avis</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:1rem">
+      <div class="container">
+        <div class="section-title">
+          <div class="title-block">
+            <div class="section-eyebrow">Sélection du moment</div>
+            <h2>Véhicules en vedette</h2>
+            <p>Des coups de cœur sélectionnés par notre équipe.</p>
+          </div>
+          <button class="btn btn-ghost" onclick="route('catalog')">Tout le catalogue</button>
+        </div>
+        <div class="vehicle-grid">
+          ${featured.map(v=>vehicleCard(v)).join('')}
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-title">
+          <div class="title-block">
+            <div class="section-eyebrow">Notre service</div>
+            <h2>Tout est pris en charge.</h2>
+            <p>De la mise en ligne à la restitution, on simplifie tout pour propriétaires et locataires.</p>
+          </div>
+        </div>
+        <div class="how-grid">
+          <div class="how-card">
+            <div class="how-num">01</div>
+            <h3>Annonce optimisée</h3>
+            <p>Photos pro, description, tarif dynamique. On valorise votre véhicule pour maximiser les réservations.</p>
+          </div>
+          <div class="how-card">
+            <div class="how-num">02</div>
+            <h3>Contrat & paiement</h3>
+            <p>Contrat de location automatisé, paiement sécurisé, caution gérée. Zéro paperasse pour vous.</p>
+          </div>
+          <div class="how-card">
+            <div class="how-num">03</div>
+            <h3>Remise des clés</h3>
+            <p>Service de conciergerie : remise en main propre, état des lieux, nettoyage et restitution gérés.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="cta-banner">
+          <div>
+            <div class="section-eyebrow" style="color:var(--gold)">Propriétaires</div>
+            <h2>Votre véhicule peut générer <span class="accent">jusqu'à 12 000€</span> par an.</h2>
+            <p>Mettez votre van, camping-car ou caravane en location quand vous ne l'utilisez pas. On gère tout, vous touchez les revenus.</p>
+            <button class="btn btn-terra" onclick="route('list-vehicle')">Estimer mes revenus →</button>
+          </div>
+          <div class="cta-img">
+            <img src="https://images.unsplash.com/photo-1626958390861-acc1ec5e9bbe?w=900" alt="Camping-car"/>
+          </div>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+function doHomeSearch(){
+  routeParams = {
+    loc: $('hSearchLoc').value,
+    type: $('hSearchType').value,
+    start: $('hSearchStart').value,
+    end: $('hSearchEnd').value
+  };
+  route('catalog', routeParams);
+}
+
+// ------- CARD -------
+function vehicleCard(v){
+  const u = currentUser();
+  const fav = u && state.favorites[u.id]?.includes(v.id);
+  return `
+    <div class="v-card" onclick="route('vehicle',{id:'${v.id}'})">
+      <div class="v-photo">
+        <img src="${v.photos[0]}" alt="${v.brand} ${v.model}" loading="lazy"/>
+        <span class="v-type">${v.type}</span>
+        <button class="v-fav ${fav?'active':''}" onclick="event.stopPropagation();toggleFav('${v.id}')">${fav?'♥':'♡'}</button>
+      </div>
+      <div class="v-info">
+        <div class="v-header">
+          <div>
+            <div class="v-title">${v.brand} ${v.model}</div>
+            <div class="v-loc">📍 ${v.location}</div>
+          </div>
+          <div class="v-rating"><span class="star">★</span> ${v.rating}</div>
+        </div>
+        <div class="v-meta">
+          <span>👥 ${v.capacity} pers.</span>
+          <span>🛏 ${v.beds} couchage${v.beds>1?'s':''}</span>
+          <span>📅 ${v.year}</span>
+        </div>
+        <div class="v-price">
+          <span><span class="amount">${fmtPrice(v.pricePerDay)}</span><span class="unit"> /jour</span></span>
+          <span style="color:var(--muted);font-size:0.82rem">${v.reviewCount} avis</span>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function toggleFav(vId){
+  const u = currentUser();
+  if(!u){ openAuth('login'); return; }
+  state.favorites[u.id] = state.favorites[u.id] || [];
+  const i = state.favorites[u.id].indexOf(vId);
+  if(i>=0) state.favorites[u.id].splice(i,1);
+  else state.favorites[u.id].push(vId);
+  saveState();
+  render();
+}
+
+// ------- VIEW: CATALOG -------
+let catalogFilters = {
+  search:'', type:'', minPrice:0, maxPrice:300, capacity:0, view:'grid'
+};
+
+function viewCatalog(){
+  const initLoc = routeParams.loc || catalogFilters.search;
+  return `
+    <div class="container">
+      <div class="catalog">
+        <aside class="filters">
+          <h4>Filtres</h4>
+          <div class="filter-group">
+            <span class="label">Recherche</span>
+            <input class="form-control" id="fSearch" placeholder="Ville, marque..." value="${initLoc||''}"/>
+          </div>
+          <div class="filter-group">
+            <span class="label">Type de véhicule</span>
+            <div class="filter-chips" id="fTypeChips">
+              ${['Van aménagé','Camping-car','Fourgon','Caravane','Camion aménagé'].map(t=>
+                `<span class="chip" data-type="${t}">${t}</span>`
+              ).join('')}
+            </div>
+          </div>
+          <div class="filter-group">
+            <span class="label">Prix /jour : <span id="fPriceLbl">€0 – €300</span></span>
+            <input type="range" id="fMinPrice" min="0" max="300" value="0" style="width:100%"/>
+            <input type="range" id="fMaxPrice" min="0" max="300" value="300" style="width:100%;margin-top:0.5rem"/>
+          </div>
+          <div class="filter-group">
+            <span class="label">Capacité min.</span>
+            <div class="filter-chips" id="fCapChips">
+              ${[2,4,6,8].map(n=>`<span class="chip" data-cap="${n}">${n}+ pers.</span>`).join('')}
+            </div>
+          </div>
+          <button class="btn btn-ghost btn-sm btn-block" onclick="resetFilters()" style="margin-top:0.5rem">Réinitialiser</button>
+        </aside>
+        <div class="catalog-results">
+          <div class="catalog-header">
+            <div class="catalog-count" id="catalogCount"></div>
+            <div class="view-toggle">
+              <button data-view="grid" class="active" onclick="setView('grid')">Grille</button>
+              <button data-view="map" onclick="setView('map')">Carte</button>
+            </div>
+          </div>
+          <div id="catalogResults"></div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function bindCatalog(){
+  if(routeParams.loc) catalogFilters.search = routeParams.loc;
+  if(routeParams.type) catalogFilters.type = routeParams.type;
+
+  $('fSearch').addEventListener('input', (e)=>{ catalogFilters.search=e.target.value; runCatalog() });
+  $('fTypeChips').addEventListener('click', (e)=>{
+    if(!e.target.dataset.type) return;
+    const t = e.target.dataset.type;
+    catalogFilters.type = catalogFilters.type===t?'':t;
+    $$('#fTypeChips .chip').forEach(c=>c.classList.toggle('active', c.dataset.type===catalogFilters.type));
+    runCatalog();
+  });
+  $('fCapChips').addEventListener('click', (e)=>{
+    if(!e.target.dataset.cap) return;
+    const c = +e.target.dataset.cap;
+    catalogFilters.capacity = catalogFilters.capacity===c?0:c;
+    $$('#fCapChips .chip').forEach(x=>x.classList.toggle('active', +x.dataset.cap===catalogFilters.capacity));
+    runCatalog();
+  });
+  ['fMinPrice','fMaxPrice'].forEach(id=>{
+    $(id).addEventListener('input', ()=>{
+      let lo = +$('fMinPrice').value, hi = +$('fMaxPrice').value;
+      if(lo>hi)[lo,hi]=[hi,lo];
+      catalogFilters.minPrice=lo; catalogFilters.maxPrice=hi;
+      $('fPriceLbl').textContent = `€${lo} – €${hi}`;
+      runCatalog();
+    });
+  });
+  if(catalogFilters.type) $$(`#fTypeChips .chip[data-type="${catalogFilters.type}"]`).forEach(c=>c.classList.add('active'));
+  runCatalog();
+}
+
+function $$(sel){ return document.querySelectorAll(sel) }
+
+function setView(v){
+  catalogFilters.view = v;
+  $$('.view-toggle button').forEach(b=>b.classList.toggle('active', b.dataset.view===v));
+  runCatalog();
+}
+function resetFilters(){
+  catalogFilters = {search:'', type:'', minPrice:0, maxPrice:300, capacity:0, view:'grid'};
+  bindCatalog();
+}
+
+function runCatalog(){
+  const f = catalogFilters;
+  const results = state.vehicles.filter(v=>{
+    if(f.search){
+      const s = f.search.toLowerCase();
+      if(!(v.location.toLowerCase().includes(s) || v.brand.toLowerCase().includes(s) || v.model.toLowerCase().includes(s) || v.type.toLowerCase().includes(s))) return false;
+    }
+    if(f.type && v.type!==f.type) return false;
+    if(v.pricePerDay<f.minPrice || v.pricePerDay>f.maxPrice) return false;
+    if(f.capacity && v.capacity<f.capacity) return false;
+    return true;
+  });
+  $('catalogCount').textContent = `${results.length} véhicule${results.length>1?'s':''} trouvé${results.length>1?'s':''}`;
+  if(f.view==='grid'){
+    $('catalogResults').innerHTML = results.length===0
+      ? `<div class="empty"><h3>Aucun véhicule</h3><p>Essaie d'élargir tes critères.</p></div>`
+      : `<div class="vehicle-grid">${results.map(vehicleCard).join('')}</div>`;
+  } else {
+    $('catalogResults').innerHTML = `<div id="map"></div>`;
+    setTimeout(()=>renderMap(results), 50);
+  }
+}
+
+function renderMap(vehicles){
+  if(!window._map){
+    window._map = L.map('map').setView([46.6, 2.5], 6);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution:'© OpenStreetMap'
+    }).addTo(window._map);
+  } else {
+    window._map.eachLayer(l=>{ if(l instanceof L.Marker) window._map.removeLayer(l) });
+    window._map.invalidateSize();
+  }
+  vehicles.forEach(v=>{
+    const m = L.marker([v.lat, v.lng]).addTo(window._map);
+    m.bindPopup(`
+      <div style="font-family:Geist,sans-serif;min-width:200px">
+        <img src="${v.photos[0]}" style="width:100%;height:100px;object-fit:cover;border-radius:6px"/>
+        <h4 style="margin:0.5rem 0 0.2rem;font-family:'Instrument Serif',serif;font-size:1.1rem">${v.brand} ${v.model}</h4>
+        <div style="font-size:0.85rem;color:#666">${v.location} · ${v.type}</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.6rem">
+          <b style="color:#C8552C">${fmtPrice(v.pricePerDay)}/j</b>
+          <a onclick="route('vehicle',{id:'${v.id}'})" style="cursor:pointer;color:#1F2E1F;font-weight:600">Voir →</a>
+        </div>
+      </div>
+    `);
+  });
+}
+
+// ------- VIEW: VEHICLE -------
+const EQUIP_LABELS = {
+  'kitchenette':'Kitchenette','frigo':'Frigo','chauffage':'Chauffage','panneau-solaire':'Panneaux solaires',
+  'douche':'Douche','douche-exterieure':'Douche extérieure','wc':'WC','tv':'TV','wifi':'Wi-Fi','GPS':'GPS',
+  'climatisation':'Climatisation','porte-velos':'Porte-vélos','porte-planches':'Porte-planches',
+  'auvent':'Auvent','treuil':'Treuil','4x4':'4x4'
+};
+const EQUIP_ICONS = {
+  'kitchenette':'🍳','frigo':'❄️','chauffage':'🔥','panneau-solaire':'☀️','douche':'🚿','douche-exterieure':'🚿',
+  'wc':'🚽','tv':'📺','wifi':'📶','GPS':'🧭','climatisation':'❄️','porte-velos':'🚲','porte-planches':'🏄',
+  'auvent':'⛺','treuil':'⚙️','4x4':'🛞'
+};
+
+function viewVehicle(id){
+  const v = state.vehicles.find(x=>x.id===id);
+  if(!v) return `<div class="container"><div class="empty"><h3>Véhicule introuvable</h3></div></div>`;
+  const owner = state.users.find(u=>u.id===v.ownerId);
+  return `
+    <div class="container detail">
+      <button class="btn btn-text" onclick="route('catalog')" style="margin-bottom:1rem">← Retour au catalogue</button>
+      <div class="gallery">
+        ${v.photos.slice(0,5).map((p,i)=>`<img src="${p}" alt="photo ${i+1}"/>`).join('')}
+      </div>
+      <div class="detail-grid">
+        <div>
+          <div class="detail-header">
+            <div class="section-eyebrow">${v.type}</div>
+            <h1>${v.brand} ${v.model}</h1>
+            <div class="detail-meta">
+              <span>📍 ${v.location}</span>
+              <span>👥 ${v.capacity} personnes</span>
+              <span>🛏 ${v.beds} couchage${v.beds>1?'s':''}</span>
+              <span>📅 ${v.year}</span>
+              <span><span style="color:var(--gold)">★</span> ${v.rating} (${v.reviewCount} avis)</span>
+            </div>
+          </div>
+          <div class="detail-section">
+            <h3>Description</h3>
+            <p style="color:var(--muted);line-height:1.7">${v.description}</p>
+          </div>
+          <div class="detail-section">
+            <h3>Équipements</h3>
+            <div class="feat-grid">
+              ${v.equipment.map(e=>`
+                <div class="feat-item">
+                  <div class="feat-icon">${EQUIP_ICONS[e]||'•'}</div>
+                  <span>${EQUIP_LABELS[e]||e}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <div class="detail-section">
+            <h3>Caractéristiques</h3>
+            <div class="specs-grid">
+              <div class="spec"><span class="lbl">Année</span><span class="val">${v.year}</span></div>
+              <div class="spec"><span class="lbl">Capacité</span><span class="val">${v.capacity} personnes</span></div>
+              <div class="spec"><span class="lbl">Couchages</span><span class="val">${v.beds}</span></div>
+              <div class="spec"><span class="lbl">Caution</span><span class="val">${fmtPrice(v.deposit)}</span></div>
+              <div class="spec"><span class="lbl">Kilométrage/jour</span><span class="val">${v.mileagePerDay} km</span></div>
+              <div class="spec"><span class="lbl">Durée min.</span><span class="val">${v.minDays} jours</span></div>
+            </div>
+          </div>
+          <div class="detail-section">
+            <h3>Règles de location</h3>
+            <ul style="list-style:none;padding:0">
+              ${v.rules.map(r=>`<li style="padding:0.4rem 0;color:var(--muted)">• ${r}</li>`).join('')}
+            </ul>
+          </div>
+          <div class="detail-section" style="border-bottom:none">
+            <h3>Propriétaire</h3>
+            <div style="display:flex;align-items:center;gap:1rem;margin-top:1rem">
+              <div class="user-avatar" style="width:60px;height:60px;font-size:1.2rem">${owner?.avatar||'?'}</div>
+              <div>
+                <div style="font-weight:500;font-size:1.05rem">${owner?.name||'Propriétaire'}</div>
+                <div style="color:var(--muted);font-size:0.9rem">Membre depuis ${new Date(owner?.createdAt).toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="booking-card">
+            <div class="booking-price">
+              <div><span class="amt">${fmtPrice(v.pricePerDay)}</span><span class="unit"> /jour</span></div>
+              <div style="text-align:right;font-size:0.85rem"><span style="color:var(--gold)">★</span> ${v.rating}<br/><span style="color:var(--muted)">${v.reviewCount} avis</span></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group" style="margin-bottom:0.75rem">
+                <label>Départ</label>
+                <input class="form-control" type="date" id="bkStart" min="${new Date().toISOString().slice(0,10)}"/>
+              </div>
+              <div class="form-group" style="margin-bottom:0.75rem">
+                <label>Retour</label>
+                <input class="form-control" type="date" id="bkEnd" min="${new Date().toISOString().slice(0,10)}"/>
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:0.75rem">
+              <label>Message au propriétaire (optionnel)</label>
+              <textarea class="form-control" id="bkMessage" rows="2" placeholder="Bonjour, je souhaite louer votre véhicule pour..."></textarea>
+            </div>
+            <div id="priceBreakdown"></div>
+            <button class="btn btn-terra btn-block" onclick="initiateBooking('${v.id}')" style="margin-top:1rem">Demander à réserver</button>
+            <p style="text-align:center;font-size:0.78rem;color:var(--muted);margin-top:0.75rem">Vous ne serez pas débité tant que le propriétaire n'a pas accepté.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function bindVehicle(id){
+  const v = state.vehicles.find(x=>x.id===id);
+  if(!v) return;
+  ['bkStart','bkEnd'].forEach(el=>$(el).addEventListener('change', ()=>updatePriceBreakdown(v)));
+}
+
+function updatePriceBreakdown(v){
+  const s = $('bkStart').value, e = $('bkEnd').value;
+  if(!s || !e){ $('priceBreakdown').innerHTML=''; return; }
+  const days = daysBetween(s,e);
+  const subtotal = days * v.pricePerDay;
+  const fees = Math.round(subtotal * serviceFeeRate());
+  const total = subtotal + fees;
+  const feeLabel = Number(settings().serviceFeeRate || DEFAULT_SETTINGS.serviceFeeRate);
+  $('priceBreakdown').innerHTML = `
+    <div class="price-breakdown">
+      <div class="price-line"><span>${fmtPrice(v.pricePerDay)} × ${days} jour${days>1?'s':''}</span><span>${fmtPrice(subtotal)}</span></div>
+      <div class="price-line"><span>Frais de service (${feeLabel}%)</span><span>${fmtPrice(fees)}</span></div>
+      <div class="price-line total"><span>Total</span><span>${fmtPrice(total)}</span></div>
+      <div style="font-size:0.78rem;color:var(--muted);margin-top:0.4rem">Caution remboursable : ${fmtPrice(v.deposit)}</div>
+    </div>
+  `;
+}
+
+function initiateBooking(vId){
+  const u = currentUser();
+  if(!u){ openAuth('login'); return; }
+  const v = state.vehicles.find(x=>x.id===vId);
+  const s = $('bkStart').value, e = $('bkEnd').value;
+  const msg = $('bkMessage').value;
+  if(!s || !e){ toast('Sélectionne tes dates', 'error'); return; }
+  if(new Date(e)<=new Date(s)){ toast('Date de retour invalide', 'error'); return; }
+  const days = daysBetween(s,e);
+  if(days < v.minDays){ toast(`Durée minimale de ${v.minDays} jours`, 'error'); return; }
+  if(u.id===v.ownerId){ toast(`Tu ne peux pas réserver ton propre véhicule`, 'error'); return; }
+
+  const subtotal = days * v.pricePerDay;
+  const fees = Math.round(subtotal * serviceFeeRate());
+  const total = subtotal + fees;
+  const commission = Math.round(subtotal * commissionRate());
+
+  const booking = {
+    id:uid(), vehicleId:vId, renterId:u.id,
+    startDate:s, endDate:e, totalPrice:total, commission, status:'pending',
+    createdAt:Date.now(), message:msg
+  };
+  state.bookings.push(booking);
+  saveState();
+  pushNotif(v.ownerId, 'booking', `Nouvelle demande pour ${v.brand} ${v.model}`, {type:'booking',id:booking.id});
+  pushNotif(u.id, 'confirmation', `Ta demande pour ${v.brand} ${v.model} a été envoyée`, {type:'booking',id:booking.id});
+
+  $('bookingModalContent').innerHTML = `
+    <div style="text-align:center;padding:1rem 0">
+      <div style="width:60px;height:60px;border-radius:50%;background:var(--success);color:white;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;font-size:1.8rem">✓</div>
+      <h2>Demande envoyée !</h2>
+      <p class="modal-sub">Le propriétaire a 24h pour accepter ta demande. Tu recevras une notification dès qu'elle est confirmée.</p>
+    </div>
+    <div style="background:var(--cream-2);border-radius:0.6rem;padding:1rem;margin-bottom:1rem">
+      <div class="price-line"><span>Véhicule</span><b>${v.brand} ${v.model}</b></div>
+      <div class="price-line"><span>Dates</span><b>${fmtDateShort(s)} → ${fmtDateShort(e)}</b></div>
+      <div class="price-line"><span>Total</span><b>${fmtPrice(total)}</b></div>
+    </div>
+    <button class="btn btn-terra btn-block" onclick="closeModal('bookingModal');route('dashboard',{tab:'bookings'})">Voir ma réservation</button>
+  `;
+  openModal('bookingModal');
+}
+
+// ------- VIEW: LIST VEHICLE -------
+function viewListVehicle(){
+  const u = currentUser();
+  if(!u){
+    return `
+      <div class="container" style="padding:4rem 0">
+        <div class="empty">
+          <h3>Connexion requise</h3>
+          <p style="margin-bottom:1.5rem">Tu dois être connecté pour mettre un véhicule en location.</p>
+          <button class="btn btn-terra" onclick="openAuth('register')">Créer un compte</button>
+        </div>
+      </div>
+    `;
+  }
+  return `
+    <div class="container" style="padding:3rem 0;max-width:840px">
+      <div class="section-eyebrow">Conciergerie</div>
+      <h1 style="margin-bottom:0.5rem">Mets ton véhicule en location.</h1>
+      <p style="color:var(--muted);margin-bottom:2rem">Quelques infos suffisent. On s'occupe du reste : annonce, contrat, paiement, assurance.</p>
+
+      <div style="background:var(--white);border-radius:1rem;padding:2rem;border:1px solid var(--border)">
+        <h3 style="margin-bottom:1.25rem">Informations véhicule</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Type *</label>
+            <select class="form-control" id="lvType">
+              <option>Van aménagé</option>
+              <option>Camping-car</option>
+              <option>Fourgon</option>
+              <option>Caravane</option>
+              <option>Camion aménagé</option>
+              <option>Mobile home</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Année *</label>
+            <input class="form-control" type="number" id="lvYear" min="1970" max="2026" value="2020"/>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Marque *</label><input class="form-control" id="lvBrand" placeholder="Volkswagen"/></div>
+          <div class="form-group"><label>Modèle *</label><input class="form-control" id="lvModel" placeholder="California"/></div>
+        </div>
+        <div class="form-row-3">
+          <div class="form-group"><label>Capacité *</label><input class="form-control" type="number" id="lvCapacity" value="4" min="1" max="8"/></div>
+          <div class="form-group"><label>Couchages *</label><input class="form-control" type="number" id="lvBeds" value="2" min="1" max="8"/></div>
+          <div class="form-group"><label>Ville *</label><input class="form-control" id="lvCity" placeholder="Bordeaux"/></div>
+        </div>
+
+        <h3 style="margin:2rem 0 1.25rem">Tarification</h3>
+        <div class="form-row-3">
+          <div class="form-group">
+            <label>Prix /jour (€) *</label>
+            <input class="form-control" type="number" id="lvPrice" min="20" max="500" value="120"/>
+            <div class="form-hint">Après commission Roadly (${settings().commissionRate}%) : <b id="lvNetPrice">${Math.round(120 * (1-commissionRate()))} €</b></div>
+          </div>
+          <div class="form-group"><label>Caution (€) *</label><input class="form-control" type="number" id="lvDeposit" min="0" value="1500"/></div>
+          <div class="form-group"><label>Durée min. (jours) *</label><input class="form-control" type="number" id="lvMinDays" min="1" max="30" value="3"/></div>
+        </div>
+
+        <h3 style="margin:2rem 0 1.25rem">Équipements</h3>
+        <div class="checkbox-grid">
+          ${Object.entries(EQUIP_LABELS).map(([k,l])=>`
+            <label class="check-item">
+              <input type="checkbox" value="${k}" name="lvEquip"/>
+              <span>${EQUIP_ICONS[k]||'•'} ${l}</span>
+            </label>
+          `).join('')}
+        </div>
+
+        <h3 style="margin:2rem 0 1.25rem">Description & photos</h3>
+        <div class="form-group">
+          <label>Description *</label>
+          <textarea class="form-control" id="lvDescription" rows="4" placeholder="Présentez votre véhicule, son histoire, ses points forts..."></textarea>
+        </div>
+        <div class="form-group">
+          <label>Photos (URLs) — collez les liens, séparés par une virgule</label>
+          <textarea class="form-control" id="lvPhotos" rows="3" placeholder="https://exemple.com/photo1.jpg, https://..."></textarea>
+          <div class="form-hint">Pour la démo, utilise des URLs d'images. En production : upload de fichiers.</div>
+        </div>
+
+        <h3 style="margin:2rem 0 1.25rem">Règles</h3>
+        <div class="checkbox-grid">
+          ${['Non-fumeur','Animaux acceptés','Animaux refusés','Permis B suffisant','Permis C requis','Caution carte de crédit','Attelage requis'].map(r=>`
+            <label class="check-item">
+              <input type="checkbox" value="${r}" name="lvRules"/>
+              <span>${r}</span>
+            </label>
+          `).join('')}
+        </div>
+
+        <button class="btn btn-terra btn-block" style="margin-top:2rem" onclick="submitVehicle()">Publier mon annonce</button>
+      </div>
+    </div>
+  `;
+}
+
+function bindListVehicle(){
+  const priceEl = $('lvPrice');
+  if(priceEl){
+    priceEl.addEventListener('input', ()=>{
+      const p = +priceEl.value || 0;
+      const net = Math.round(p * (1-commissionRate()));
+      $('lvNetPrice').textContent = net+' €';
+    });
+  }
+  // toggle check style on click
+  document.querySelectorAll('.check-item input').forEach(c=>{
+    c.addEventListener('change', ()=>c.closest('.check-item').classList.toggle('active', c.checked));
+  });
+}
+
+function submitVehicle(){
+  const u = currentUser();
+  if(!u) return openAuth('login');
+
+  const required = ['lvBrand','lvModel','lvCity','lvDescription'];
+  for(const id of required){
+    if(!$(id).value.trim()){ toast('Remplis tous les champs requis', 'error'); $(id).focus(); return; }
+  }
+
+  const equipment = Array.from(document.querySelectorAll('input[name="lvEquip"]:checked')).map(c=>c.value);
+  const rules = Array.from(document.querySelectorAll('input[name="lvRules"]:checked')).map(c=>c.value);
+  const photos = $('lvPhotos').value.split(',').map(s=>s.trim()).filter(Boolean);
+  if(photos.length===0){
+    photos.push('https://images.unsplash.com/photo-1543465077-db45d34b88a5?w=900');
+  }
+
+  const city = $('lvCity').value.trim();
+  // Approx geocoding (FR cities) - fallback to Paris area
+  const cityGeo = {
+    'bordeaux':[44.84,-0.58], 'lyon':[45.75,4.85], 'paris':[48.85,2.35], 'marseille':[43.30,5.40],
+    'toulouse':[43.60,1.44], 'nice':[43.70,7.27], 'nantes':[47.22,-1.55], 'strasbourg':[48.58,7.75],
+    'montpellier':[43.61,3.88], 'lille':[50.63,3.06], 'rennes':[48.11,-1.68], 'annecy':[45.90,6.13],
+    'biarritz':[43.48,-1.56], 'chamonix':[45.92,6.87], 'la rochelle':[46.16,-1.15]
+  };
+  const [lat,lng] = cityGeo[city.toLowerCase()] || [46.6+Math.random()*0.5-0.25, 2.5+Math.random()*0.5-0.25];
+
+  const v = {
+    id:uid(), ownerId:u.id,
+    type:$('lvType').value, brand:$('lvBrand').value.trim(), model:$('lvModel').value.trim(),
+    year:+$('lvYear').value, capacity:+$('lvCapacity').value, beds:+$('lvBeds').value,
+    location:city, lat, lng,
+    pricePerDay:+$('lvPrice').value, deposit:+$('lvDeposit').value,
+    mileagePerDay:200, minDays:+$('lvMinDays').value,
+    description:$('lvDescription').value.trim(),
+    equipment, rules, photos,
+    rating:0, reviewCount:0, unavailable:[],
+    createdAt:Date.now()
+  };
+  state.vehicles.push(v);
+  saveState();
+  toast('Annonce publiée ! 🚐');
+  route('vehicle',{id:v.id});
+}
+
+// ------- VIEW: DASHBOARD -------
+function viewDashboard(tab){
+  const u = currentUser();
+  if(!u){
+    return `<div class="container" style="padding:4rem 0"><div class="empty"><h3>Connexion requise</h3><button class="btn btn-terra" onclick="openAuth('login')" style="margin-top:1rem">Se connecter</button></div></div>`;
+  }
+  const myVehicles = state.vehicles.filter(v=>v.ownerId===u.id);
+  const myBookings = state.bookings.filter(b=>b.renterId===u.id);
+  const receivedBookings = state.bookings.filter(b=>myVehicles.some(v=>v.id===b.vehicleId));
+
+  let content = '';
+  if(tab==='overview') content = viewDashOverview(u, myVehicles, myBookings, receivedBookings);
+  else if(tab==='bookings') content = viewDashBookings(u, myBookings, receivedBookings);
+  else if(tab==='my-vehicles') content = viewDashMyVehicles(myVehicles);
+  else if(tab==='earnings') content = viewDashEarnings(u, receivedBookings, myVehicles);
+  else if(tab==='profile') content = viewDashProfile(u);
+  else if(tab==='admin' && u.isAdmin) content = viewDashAdmin();
+  else content = viewDashOverview(u, myVehicles, myBookings, receivedBookings);
+
+  return `
+    <div class="container dash">
+      <div class="dash-head">
+        <div class="section-eyebrow">Bonjour ${u.name.split(' ')[0]}</div>
+        <h1>Mon espace</h1>
+      </div>
+      <div class="dash-tabs">
+        <div class="dash-tab ${tab==='overview'?'active':''}" onclick="route('dashboard',{tab:'overview'})">Vue d'ensemble</div>
+        <div class="dash-tab ${tab==='bookings'?'active':''}" onclick="route('dashboard',{tab:'bookings'})">Réservations</div>
+        <div class="dash-tab ${tab==='my-vehicles'?'active':''}" onclick="route('dashboard',{tab:'my-vehicles'})">Mes véhicules</div>
+        <div class="dash-tab ${tab==='earnings'?'active':''}" onclick="route('dashboard',{tab:'earnings'})">Revenus</div>
+        <div class="dash-tab ${tab==='profile'?'active':''}" onclick="route('dashboard',{tab:'profile'})">Profil</div>
+        ${u.isAdmin ? `<div class="dash-tab ${tab==='admin'?'active':''}" onclick="route('dashboard',{tab:'admin'})">Admin</div>` : ''}
+      </div>
+      ${content}
+    </div>
+  `;
+}
+
+function viewDashOverview(u, myVehicles, myBookings, receivedBookings){
+  const totalEarnings = receivedBookings
+    .filter(b=>b.status==='completed' || b.status==='confirmed')
+    .reduce((s,b)=>s+(b.totalPrice-b.commission), 0);
+  const upcoming = [...myBookings, ...receivedBookings]
+    .filter(b=>b.status!=='cancelled' && new Date(b.startDate)>=new Date())
+    .sort((a,b)=>new Date(a.startDate)-new Date(b.startDate));
+  return `
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-label">Véhicules en ligne</div>
+        <div class="stat-value">${myVehicles.length}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Réservations reçues</div>
+        <div class="stat-value">${receivedBookings.length}</div>
+        <div class="stat-trend">${receivedBookings.filter(b=>b.status==='pending').length} en attente</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Mes locations</div>
+        <div class="stat-value">${myBookings.length}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Revenus totaux</div>
+        <div class="stat-value">${fmtPrice(totalEarnings)}</div>
+        <div class="stat-trend">Net après commission</div>
+      </div>
+    </div>
+
+    <h3 style="margin-bottom:1rem">Activité récente</h3>
+    ${upcoming.length===0
+      ? `<div class="empty"><h3>Pas encore d'activité</h3><p style="margin-bottom:1.5rem">Mets un véhicule en location ou réserve ton aventure.</p>
+        <button class="btn btn-terra" onclick="route('catalog')">Parcourir le catalogue</button></div>`
+      : `<div class="booking-list">
+          <div class="booking-row head">
+            <div></div><div>Véhicule</div><div>Dates</div><div>Type</div><div>Montant</div><div>Statut</div>
+          </div>
+          ${upcoming.slice(0,5).map(b=>bookingRow(b, u)).join('')}
+        </div>`
+    }
+  `;
+}
+
+function bookingRow(b, u){
+  const v = state.vehicles.find(x=>x.id===b.vehicleId);
+  if(!v) return '';
+  const isOwner = v.ownerId===u.id;
+  return `
+    <div class="booking-row" onclick="openBookingDetail('${b.id}')" style="cursor:pointer">
+      <img class="br-thumb" src="${v.photos[0]}"/>
+      <div>
+        <div style="font-weight:500">${v.brand} ${v.model}</div>
+        <div style="font-size:0.82rem;color:var(--muted)">${v.location}</div>
+      </div>
+      <div style="font-size:0.88rem">
+        ${fmtDateShort(b.startDate)} → ${fmtDateShort(b.endDate)}
+        <div style="font-size:0.78rem;color:var(--muted)">${daysBetween(b.startDate,b.endDate)} jours</div>
+      </div>
+      <div style="font-size:0.88rem">${isOwner?'🔻 Reçue':'🔼 Mienne'}</div>
+      <div style="font-weight:600">${fmtPrice(isOwner ? b.totalPrice-b.commission : b.totalPrice)}</div>
+      <div><span class="status ${b.status}">${statusLabel(b.status)}</span></div>
+    </div>
+  `;
+}
+
+function statusLabel(s){
+  return {pending:'En attente', confirmed:'Confirmée', completed:'Terminée', cancelled:'Annulée'}[s]||s;
+}
+
+function viewDashBookings(u, myBookings, receivedBookings){
+  return `
+    <h3 style="margin-bottom:1rem">Réservations reçues (propriétaire)</h3>
+    ${receivedBookings.length===0
+      ? `<div class="empty" style="margin-bottom:2.5rem"><p>Aucune demande pour le moment.</p></div>`
+      : `<div class="booking-list" style="margin-bottom:2.5rem">
+          <div class="booking-row head"><div></div><div>Véhicule</div><div>Dates</div><div>Locataire</div><div>Revenu net</div><div>Statut</div></div>
+          ${receivedBookings.map(b=>{
+            const v = state.vehicles.find(x=>x.id===b.vehicleId);
+            const r = state.users.find(x=>x.id===b.renterId);
+            return `<div class="booking-row" onclick="openBookingDetail('${b.id}')" style="cursor:pointer">
+              <img class="br-thumb" src="${v?.photos[0]||''}"/>
+              <div>${v?.brand} ${v?.model}<div style="font-size:0.78rem;color:var(--muted)">${v?.type}</div></div>
+              <div style="font-size:0.88rem">${fmtDateShort(b.startDate)} → ${fmtDateShort(b.endDate)}</div>
+              <div style="font-size:0.88rem">${r?.name||''}</div>
+              <div style="font-weight:600">${fmtPrice(b.totalPrice-b.commission)}</div>
+              <div><span class="status ${b.status}">${statusLabel(b.status)}</span></div>
+            </div>`
+          }).join('')}
+        </div>`
+    }
+
+    <h3 style="margin-bottom:1rem">Mes locations (locataire)</h3>
+    ${myBookings.length===0
+      ? `<div class="empty"><p>Aucune location pour le moment.</p><button class="btn btn-terra" onclick="route('catalog')" style="margin-top:1rem">Trouver un véhicule</button></div>`
+      : `<div class="booking-list">
+          <div class="booking-row head"><div></div><div>Véhicule</div><div>Dates</div><div>Propriétaire</div><div>Total</div><div>Statut</div></div>
+          ${myBookings.map(b=>{
+            const v = state.vehicles.find(x=>x.id===b.vehicleId);
+            const own = state.users.find(x=>x.id===v?.ownerId);
+            return `<div class="booking-row" onclick="openBookingDetail('${b.id}')" style="cursor:pointer">
+              <img class="br-thumb" src="${v?.photos[0]||''}"/>
+              <div>${v?.brand} ${v?.model}<div style="font-size:0.78rem;color:var(--muted)">${v?.type}</div></div>
+              <div style="font-size:0.88rem">${fmtDateShort(b.startDate)} → ${fmtDateShort(b.endDate)}</div>
+              <div style="font-size:0.88rem">${own?.name||''}</div>
+              <div style="font-weight:600">${fmtPrice(b.totalPrice)}</div>
+              <div><span class="status ${b.status}">${statusLabel(b.status)}</span></div>
+            </div>`
+          }).join('')}
+        </div>`
+    }
+  `;
+}
+
+function viewDashMyVehicles(myVehicles){
+  return `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem">
+      <h3>Mes véhicules en location</h3>
+      <button class="btn btn-terra btn-sm" onclick="route('list-vehicle')">+ Ajouter un véhicule</button>
+    </div>
+    ${myVehicles.length===0
+      ? `<div class="empty">
+          <h3>Aucun véhicule en ligne</h3>
+          <p style="margin-bottom:1.5rem">Publie ta première annonce et commence à générer des revenus.</p>
+          <button class="btn btn-terra" onclick="route('list-vehicle')">Mettre en location</button>
+        </div>`
+      : `<div class="vehicle-grid">${myVehicles.map(v=>{
+          const bookings = state.bookings.filter(b=>b.vehicleId===v.id && b.status!=='cancelled');
+          return `
+            <div class="v-card">
+              <div class="v-photo">
+                <img src="${v.photos[0]}"/>
+                <span class="v-type">${v.type}</span>
+              </div>
+              <div class="v-info">
+                <div class="v-title">${v.brand} ${v.model}</div>
+                <div class="v-loc">📍 ${v.location}</div>
+                <div class="v-meta">
+                  <span>👥 ${v.capacity}</span>
+                  <span>🛏 ${v.beds}</span>
+                  <span>📅 ${v.year}</span>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-top:0.6rem">
+                  <span style="font-size:0.85rem;color:var(--muted)">${bookings.length} réservation${bookings.length>1?'s':''}</span>
+                  <span style="font-family:'Instrument Serif',serif;font-size:1.25rem;color:var(--terra)">${fmtPrice(v.pricePerDay)}/j</span>
+                </div>
+                <div style="display:flex;gap:0.4rem;margin-top:0.75rem">
+                  <button class="btn btn-ghost btn-sm" style="flex:1" onclick="route('vehicle',{id:'${v.id}'})">Voir</button>
+                  <button class="btn btn-ghost btn-sm" onclick="deleteVehicle('${v.id}')" title="Supprimer">🗑</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('')}</div>`
+    }
+  `;
+}
+
+function deleteVehicle(id){
+  if(!confirm('Supprimer définitivement ce véhicule ?')) return;
+  state.vehicles = state.vehicles.filter(v=>v.id!==id);
+  saveState();
+  toast('Véhicule supprimé');
+  route('dashboard',{tab:'my-vehicles'});
+}
+
+function viewDashEarnings(u, receivedBookings, myVehicles){
+  const confirmed = receivedBookings.filter(b=>b.status==='confirmed' || b.status==='completed');
+  const totalGross = confirmed.reduce((s,b)=>s+b.totalPrice, 0);
+  const totalCommission = confirmed.reduce((s,b)=>s+b.commission, 0);
+  const totalNet = totalGross - totalCommission;
+  const pending = receivedBookings.filter(b=>b.status==='pending').reduce((s,b)=>s+(b.totalPrice-b.commission), 0);
+
+  // by month (last 6 months)
+  const now = new Date();
+  const months = [];
+  for(let i=5;i>=0;i--){
+    const d = new Date(now.getFullYear(), now.getMonth()-i, 1);
+    const lbl = d.toLocaleDateString('fr-FR',{month:'short'});
+    const total = confirmed
+      .filter(b=>{
+        const bd = new Date(b.startDate);
+        return bd.getMonth()===d.getMonth() && bd.getFullYear()===d.getFullYear();
+      })
+      .reduce((s,b)=>s+(b.totalPrice-b.commission), 0);
+    months.push({lbl,total});
+  }
+  const maxMonth = Math.max(1, ...months.map(m=>m.total));
+
+  return `
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-label">Revenus nets</div>
+        <div class="stat-value">${fmtPrice(totalNet)}</div>
+        <div class="stat-trend">Tous mes véhicules</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">CA brut</div>
+        <div class="stat-value">${fmtPrice(totalGross)}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Commission Roadly</div>
+        <div class="stat-value">${fmtPrice(totalCommission)}</div>
+        <div class="stat-trend" style="color:var(--muted)">${settings().commissionRate}% des locations</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">En attente</div>
+        <div class="stat-value">${fmtPrice(pending)}</div>
+        <div class="stat-trend">À confirmer</div>
+      </div>
+    </div>
+
+    <h3 style="margin-bottom:1.25rem">Revenus 6 derniers mois</h3>
+    <div style="background:var(--white);border-radius:1rem;padding:1.75rem;border:1px solid var(--border);margin-bottom:2rem">
+      <div style="display:flex;gap:0.75rem;align-items:flex-end;height:200px">
+        ${months.map(m=>`
+          <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:0.5rem;height:100%;justify-content:flex-end">
+            <div style="font-size:0.8rem;font-weight:500;color:var(--ink)">${m.total>0?fmtPrice(m.total):''}</div>
+            <div style="width:100%;background:var(--terra);border-radius:0.3rem 0.3rem 0 0;height:${(m.total/maxMonth)*150}px;min-height:4px;transition:height 0.3s"></div>
+            <div style="font-size:0.78rem;color:var(--muted);text-transform:capitalize">${m.lbl}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <h3 style="margin-bottom:1rem">Revenus par véhicule</h3>
+    <div class="booking-list">
+      <div class="booking-row head" style="grid-template-columns:80px 1fr 1fr 1fr 1fr">
+        <div></div><div>Véhicule</div><div>Locations</div><div>CA brut</div><div>Net</div>
+      </div>
+      ${myVehicles.map(v=>{
+        const vBookings = confirmed.filter(b=>b.vehicleId===v.id);
+        const gross = vBookings.reduce((s,b)=>s+b.totalPrice, 0);
+        const net = gross - vBookings.reduce((s,b)=>s+b.commission, 0);
+        return `<div class="booking-row" style="grid-template-columns:80px 1fr 1fr 1fr 1fr">
+          <img class="br-thumb" src="${v.photos[0]}"/>
+          <div>${v.brand} ${v.model}</div>
+          <div>${vBookings.length}</div>
+          <div>${fmtPrice(gross)}</div>
+          <div style="color:var(--terra);font-weight:600">${fmtPrice(net)}</div>
+        </div>`
+      }).join('')}
+      ${myVehicles.length===0?`<div style="padding:2rem;text-align:center;color:var(--muted)">Aucun véhicule</div>`:''}
+    </div>
+  `;
+}
+
+function viewDashProfile(u){
+  return `
+    <div style="max-width:600px">
+      <div style="display:flex;align-items:center;gap:1.25rem;margin-bottom:2rem">
+        <div class="user-avatar" style="width:80px;height:80px;font-size:1.8rem">${u.avatar}</div>
+        <div>
+          <h3>${u.name}</h3>
+          <div style="color:var(--muted)">${u.email}</div>
+        </div>
+      </div>
+      <div style="background:var(--white);border-radius:1rem;padding:1.75rem;border:1px solid var(--border)">
+        <div class="form-row">
+          <div class="form-group"><label>Nom</label><input class="form-control" id="pfName" value="${u.name}"/></div>
+          <div class="form-group"><label>Email</label><input class="form-control" id="pfEmail" value="${u.email}"/></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>Téléphone</label><input class="form-control" id="pfPhone" value="${u.phone||''}"/></div>
+          <div class="form-group"><label>Adresse</label><input class="form-control" id="pfAddress" value="${u.address||''}"/></div>
+        </div>
+        <button class="btn btn-terra" onclick="saveProfile()">Enregistrer</button>
+      </div>
+    </div>
+  `;
+}
+
+function saveProfile(){
+  const u = currentUser();
+  u.name = $('pfName').value;
+  u.email = $('pfEmail').value;
+  u.phone = $('pfPhone').value;
+  u.address = $('pfAddress').value;
+  u.avatar = u.name.split(' ').map(s=>s[0]).join('').toUpperCase().slice(0,2);
+  saveState();
+  toast('Profil mis à jour');
+  render();
+}
+
+function viewDashAdmin(){
+  const s = settings();
+  const confirmed = state.bookings.filter(b=>b.status==='confirmed' || b.status==='completed');
+  const platformCommission = confirmed.reduce((sum,b)=>sum+b.commission, 0);
+  return `
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-label">Utilisateurs</div>
+        <div class="stat-value">${state.users.length}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Véhicules</div>
+        <div class="stat-value">${state.vehicles.length}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Réservations</div>
+        <div class="stat-value">${state.bookings.length}</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Commissions</div>
+        <div class="stat-value">${fmtPrice(platformCommission)}</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;align-items:start">
+      <div style="background:var(--white);border-radius:1rem;padding:1.75rem;border:1px solid var(--border)">
+        <h3 style="margin-bottom:1rem">Paramètres du site</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Commission propriétaire (%)</label>
+            <input class="form-control" type="number" id="adCommission" min="0" max="60" step="0.1" value="${esc(s.commissionRate)}"/>
+          </div>
+          <div class="form-group">
+            <label>Frais de service locataire (%)</label>
+            <input class="form-control" type="number" id="adServiceFee" min="0" max="60" step="0.1" value="${esc(s.serviceFeeRate)}"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Adresse</label>
+          <input class="form-control" id="adAddress" value="${esc(s.siteAddress)}"/>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Téléphone</label>
+            <input class="form-control" id="adPhone" value="${esc(s.sitePhone)}"/>
+          </div>
+          <div class="form-group">
+            <label>Email de contact</label>
+            <input class="form-control" id="adEmail" type="email" value="${esc(s.siteEmail)}"/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Nom commercial</label>
+          <input class="form-control" id="adCompany" value="${esc(s.companyName)}"/>
+        </div>
+        <button class="btn btn-terra" onclick="saveAdminSettings()">Enregistrer les paramètres</button>
+      </div>
+
+      <div style="background:var(--white);border-radius:1rem;padding:1.75rem;border:1px solid var(--border)">
+        <h3 style="margin-bottom:1rem">Compte administrateur</h3>
+        <p style="color:var(--muted);font-size:0.92rem;margin-bottom:1.25rem">Ce compte peut accéder à l'onglet Admin et modifier les réglages généraux du site.</p>
+        <div class="form-group">
+          <label>Email administrateur</label>
+          <input class="form-control" value="admin@roadly.fr" disabled/>
+        </div>
+        <div class="form-group">
+          <label>Nouveau mot de passe</label>
+          <input class="form-control" id="adPassword" type="password" placeholder="Laisser vide pour conserver l'actuel"/>
+        </div>
+        <button class="btn btn-ghost" onclick="saveAdminPassword()">Mettre à jour le mot de passe</button>
+      </div>
+    </div>
+
+    <h3 style="margin:2rem 0 1rem">Utilisateurs</h3>
+    <div class="booking-list">
+      <div class="booking-row head" style="grid-template-columns:1fr 1fr 1fr 100px 100px">
+        <div>Nom</div><div>Email</div><div>Téléphone</div><div>Véhicules</div><div>Rôle</div>
+      </div>
+      ${state.users.map(user=>{
+        const count = state.vehicles.filter(v=>v.ownerId===user.id).length;
+        return `<div class="booking-row" style="grid-template-columns:1fr 1fr 1fr 100px 100px">
+          <div>${esc(user.name)}</div>
+          <div>${esc(user.email)}</div>
+          <div>${esc(user.phone || '')}</div>
+          <div>${count}</div>
+          <div>${user.isAdmin ? 'Admin' : 'Membre'}</div>
+        </div>`;
+      }).join('')}
+    </div>
+  `;
+}
+
+function saveAdminSettings(){
+  const u = currentUser();
+  if(!u?.isAdmin) return;
+  state.settings = {
+    commissionRate: Number($('adCommission').value) || DEFAULT_SETTINGS.commissionRate,
+    serviceFeeRate: Number($('adServiceFee').value) || DEFAULT_SETTINGS.serviceFeeRate,
+    siteAddress: $('adAddress').value.trim(),
+    sitePhone: $('adPhone').value.trim(),
+    siteEmail: $('adEmail').value.trim(),
+    companyName: $('adCompany').value.trim() || DEFAULT_SETTINGS.companyName
+  };
+  saveState();
+  toast('Paramètres enregistrés');
+  render();
+}
+
+function saveAdminPassword(){
+  const u = currentUser();
+  if(!u?.isAdmin) return;
+  const pass = $('adPassword').value;
+  if(pass.length < 6){ toast('Mot de passe trop court', 'error'); return; }
+  const admin = state.users.find(user=>user.email==='admin@roadly.fr');
+  if(admin) admin.password = pass;
+  saveState();
+  toast('Mot de passe administrateur mis à jour');
+  render();
+}
+
+// ------- BOOKING DETAIL -------
+function openBookingDetail(bId){
+  const b = state.bookings.find(x=>x.id===bId);
+  if(!b) return;
+  const v = state.vehicles.find(x=>x.id===b.vehicleId);
+  const r = state.users.find(x=>x.id===b.renterId);
+  const own = state.users.find(x=>x.id===v.ownerId);
+  const u = currentUser();
+  const isOwner = u?.id===v.ownerId;
+  const days = daysBetween(b.startDate, b.endDate);
+
+  let actions = '';
+  if(isOwner && b.status==='pending'){
+    actions = `
+      <div style="display:flex;gap:0.5rem;margin-top:1.5rem">
+        <button class="btn btn-terra" style="flex:1" onclick="acceptBooking('${b.id}')">Accepter</button>
+        <button class="btn btn-ghost" style="flex:1" onclick="rejectBooking('${b.id}')">Refuser</button>
+      </div>
+    `;
+  } else if(b.status==='confirmed'){
+    actions = `
+      <div style="display:flex;gap:0.5rem;margin-top:1.5rem">
+        <button class="btn btn-terra" style="flex:1" onclick="viewContract('${b.id}')">📄 Voir le contrat</button>
+        ${isOwner ? `<button class="btn btn-ghost" onclick="completeBooking('${b.id}')">Marquer terminée</button>` : ''}
+      </div>
+    `;
+  } else if(b.status==='completed'){
+    actions = `
+      <button class="btn btn-ghost btn-block" style="margin-top:1.5rem" onclick="viewContract('${b.id}')">📄 Voir le contrat</button>
+    `;
+  }
+
+  $('bookingModalContent').innerHTML = `
+    <h2>Détails de la réservation</h2>
+    <p class="modal-sub">#${b.id}</p>
+    <div style="display:flex;gap:1rem;margin-bottom:1.25rem;align-items:center">
+      <img src="${v.photos[0]}" style="width:100px;height:75px;object-fit:cover;border-radius:0.5rem"/>
+      <div>
+        <h4 style="font-family:'Instrument Serif',serif;font-size:1.3rem;margin-bottom:0.2rem">${v.brand} ${v.model}</h4>
+        <div style="color:var(--muted);font-size:0.88rem">${v.type} · ${v.location}</div>
+      </div>
+    </div>
+    <div style="background:var(--cream-2);border-radius:0.6rem;padding:1rem;font-size:0.9rem">
+      <div class="price-line"><span>Dates</span><b>${fmtDate(b.startDate)} → ${fmtDate(b.endDate)}</b></div>
+      <div class="price-line"><span>Durée</span><b>${days} jours</b></div>
+      <div class="price-line"><span>Locataire</span><b>${r?.name||'?'}</b></div>
+      <div class="price-line"><span>Propriétaire</span><b>${own?.name||'?'}</b></div>
+      <div class="price-line"><span>${isOwner?'Revenu net':'Total payé'}</span><b style="color:var(--terra)">${fmtPrice(isOwner?b.totalPrice-b.commission:b.totalPrice)}</b></div>
+      <div class="price-line"><span>Statut</span><span class="status ${b.status}">${statusLabel(b.status)}</span></div>
+    </div>
+    ${b.message ? `<div style="margin-top:1rem"><div style="font-size:0.85rem;color:var(--muted);margin-bottom:0.3rem">Message :</div><div style="background:var(--white);border:1px solid var(--border);border-radius:0.5rem;padding:0.75rem;font-size:0.9rem">${b.message}</div></div>` : ''}
+    ${actions}
+  `;
+  openModal('bookingModal');
+}
+
+function acceptBooking(bId){
+  const b = state.bookings.find(x=>x.id===bId);
+  b.status = 'confirmed';
+  saveState();
+  const v = state.vehicles.find(x=>x.id===b.vehicleId);
+  pushNotif(b.renterId, 'confirmation', `Ta réservation pour ${v.brand} ${v.model} est confirmée !`, {type:'booking', id:bId});
+  closeModal('bookingModal');
+  toast('Réservation acceptée');
+  render();
+}
+function rejectBooking(bId){
+  const b = state.bookings.find(x=>x.id===bId);
+  b.status = 'cancelled';
+  saveState();
+  const v = state.vehicles.find(x=>x.id===b.vehicleId);
+  pushNotif(b.renterId, 'confirmation', `Ta demande pour ${v.brand} ${v.model} a été refusée`, {type:'booking', id:bId});
+  closeModal('bookingModal');
+  toast('Réservation refusée');
+  render();
+}
+function completeBooking(bId){
+  const b = state.bookings.find(x=>x.id===bId);
+  b.status = 'completed';
+  saveState();
+  closeModal('bookingModal');
+  toast('Location terminée. Bon retour !');
+  render();
+}
+
+// ------- CONTRAT -------
+function viewContract(bId){
+  closeModal('bookingModal');
+  const b = state.bookings.find(x=>x.id===bId);
+  const v = state.vehicles.find(x=>x.id===b.vehicleId);
+  const r = state.users.find(x=>x.id===b.renterId);
+  const own = state.users.find(x=>x.id===v.ownerId);
+  const days = daysBetween(b.startDate, b.endDate);
+  const s = settings();
+  const serviceFeePct = Number(s.serviceFeeRate || DEFAULT_SETTINGS.serviceFeeRate);
+  const commissionPct = Number(s.commissionRate || DEFAULT_SETTINGS.commissionRate);
+
+  $('contractContent').innerHTML = `
+    <div style="padding:1rem 1rem 0;background:var(--cream);text-align:right" class="no-print">
+      <button class="btn btn-terra btn-sm" onclick="window.print()">🖨 Imprimer / PDF</button>
+    </div>
+    <div class="contract">
+      <div class="contract-head">
+        <h1>CONTRAT DE LOCATION</h1>
+        <div style="color:var(--muted);font-size:0.85rem">Véhicule de loisirs — Entre particuliers via ${esc(s.companyName)}</div>
+        <div style="margin-top:0.5rem;font-size:0.85rem"><b>Référence :</b> ${b.id.toUpperCase()} · <b>Date :</b> ${fmtDate(new Date().toISOString().slice(0,10))}</div>
+      </div>
+
+      <h2>Entre les soussignés</h2>
+      <div class="contract-meta">
+        <div class="box">
+          <h4>Le Loueur (propriétaire)</h4>
+          <div><b>${own?.name}</b></div>
+          <div>${own?.email}</div>
+          <div>${own?.phone||''}</div>
+          <div>${own?.address||''}</div>
+        </div>
+        <div class="box">
+          <h4>Le Locataire</h4>
+          <div><b>${r?.name}</b></div>
+          <div>${r?.email}</div>
+          <div>${r?.phone||''}</div>
+          <div>${r?.address||''}</div>
+        </div>
+      </div>
+
+      <h2>Article 1 — Objet du contrat</h2>
+      <p>Le Loueur met à disposition du Locataire, qui l'accepte, le véhicule de loisirs ci-dessous décrit, pour la période et les conditions définies au présent contrat.</p>
+
+      <table class="contract-table">
+        <tr><th>Type</th><td>${v.type}</td></tr>
+        <tr><th>Marque & modèle</th><td>${v.brand} ${v.model}</td></tr>
+        <tr><th>Année</th><td>${v.year}</td></tr>
+        <tr><th>Capacité</th><td>${v.capacity} personnes · ${v.beds} couchage${v.beds>1?'s':''}</td></tr>
+        <tr><th>Lieu de prise en charge</th><td>${v.location}</td></tr>
+      </table>
+
+      <h2>Article 2 — Durée de la location</h2>
+      <p>Du <b>${fmtDate(b.startDate)}</b> au <b>${fmtDate(b.endDate)}</b>, soit <b>${days} jour${days>1?'s':''}</b>.</p>
+
+      <h2>Article 3 — Tarif & paiement</h2>
+      <table class="contract-table">
+        <tr><th>Tarif journalier</th><td>${fmtPrice(v.pricePerDay)}</td></tr>
+        <tr><th>Nombre de jours</th><td>${days}</td></tr>
+        <tr><th>Sous-total location</th><td>${fmtPrice(v.pricePerDay*days)}</td></tr>
+        <tr><th>Frais de service Roadly (${serviceFeePct}%)</th><td>${fmtPrice(Math.round(v.pricePerDay*days*serviceFeeRate()))}</td></tr>
+        <tr><th>Caution remboursable</th><td>${fmtPrice(v.deposit)}</td></tr>
+        <tr><th style="background:var(--cream)"><b>TOTAL DÛ</b></th><td style="background:var(--cream)"><b>${fmtPrice(b.totalPrice)}</b></td></tr>
+      </table>
+      <p>Le règlement est effectué via la plateforme Roadly. Le Loueur reçoit son montant net (après commission conciergerie de ${commissionPct}%) sous 48h après la fin de la location.</p>
+
+      <h2>Article 4 — Kilométrage</h2>
+      <p>Le kilométrage autorisé est de <b>${v.mileagePerDay} km/jour</b>, soit <b>${v.mileagePerDay*days} km</b> au total. Tout kilomètre supplémentaire sera facturé 0,30 €/km.</p>
+
+      <h2>Article 5 — Équipements inclus</h2>
+      <p>${v.equipment.map(e=>EQUIP_LABELS[e]||e).join(' · ')}</p>
+
+      <h2>Article 6 — Obligations du Locataire</h2>
+      <p>Le Locataire s'engage à :</p>
+      <ul style="margin-left:1.5rem;color:var(--ink)">
+        <li>Utiliser le véhicule en bon père de famille, conformément à sa destination</li>
+        <li>Respecter les règles : ${v.rules.join(', ')}</li>
+        <li>Restituer le véhicule dans l'état où il l'a reçu, propre et avec le plein de carburant</li>
+        <li>Signaler immédiatement tout incident, sinistre ou panne au Loueur et à Roadly</li>
+        <li>Ne pas sous-louer ni prêter le véhicule</li>
+      </ul>
+
+      <h2>Article 7 — Assurance</h2>
+      <p>Le véhicule est couvert par une assurance tous risques souscrite via ${esc(s.companyName)}, incluant assistance 24/7. Franchise applicable : ${fmtPrice(v.deposit)}.</p>
+
+      <h2>Article 8 — Caution</h2>
+      <p>Une caution de <b>${fmtPrice(v.deposit)}</b> est pré-autorisée à la prise en charge du véhicule. Elle est libérée dans les 7 jours suivant la restitution, déduction faite des éventuels dommages ou frais.</p>
+
+      <h2>Article 9 — Annulation</h2>
+      <p>Toute annulation à plus de 30 jours du départ : remboursement à 90%. Entre 30 et 7 jours : 50%. Moins de 7 jours : aucun remboursement.</p>
+
+      <h2>Article 10 — Litiges</h2>
+      <p>En cas de litige, les parties s'engagent à privilégier le service de médiation Roadly. À défaut, le tribunal compétent sera celui du domicile du Loueur.</p>
+
+      <div class="signatures">
+        <div class="sig-box">
+          <div style="font-size:0.85rem;margin-bottom:0.4rem"><b>Le Loueur</b></div>
+          <div style="font-size:0.82rem;color:var(--muted)">${own?.name}</div>
+          <div class="sig-line">Signature, lu et approuvé</div>
+        </div>
+        <div class="sig-box">
+          <div style="font-size:0.85rem;margin-bottom:0.4rem"><b>Le Locataire</b></div>
+          <div style="font-size:0.82rem;color:var(--muted)">${r?.name}</div>
+          <div class="sig-line">Signature, lu et approuvé</div>
+        </div>
+      </div>
+
+      <div style="text-align:center;font-size:0.78rem;color:var(--muted);margin-top:3rem;padding-top:1rem;border-top:1px solid #DDD">
+        Contrat généré par ${esc(s.companyName)} · ${esc(s.siteEmail)} · ${esc(s.sitePhone)} · ${new Date().toLocaleString('fr-FR')}
+      </div>
+    </div>
+  `;
+  openModal('contractModal');
+}
+
+// ------- VIEW: HOW IT WORKS -------
+function viewHow(){
+  return `
+    <section class="hero">
+      <div class="container">
+        <div style="max-width:700px">
+          <div class="section-eyebrow">Notre conciergerie</div>
+          <h1>Tout est pris en charge, <span style="font-style:italic;color:var(--terra)">vous prenez la route.</span></h1>
+          <p style="color:var(--muted);font-size:1.1rem;margin-top:1.5rem;max-width:600px">Roadly est bien plus qu'une plateforme : c'est une vraie conciergerie qui gère tout le cycle de location, de la mise en ligne à la restitution.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <div class="container">
+        <div class="section-title">
+          <div class="title-block">
+            <div class="section-eyebrow">Côté propriétaire</div>
+            <h2>3 étapes pour gagner avec votre véhicule.</h2>
+          </div>
+        </div>
+        <div class="how-grid">
+          <div class="how-card">
+            <div class="how-num">01</div>
+            <h3>Annonce optimisée</h3>
+            <p>Vous nous confiez votre véhicule. On rédige l'annonce, on prend des photos pro, on fixe le prix optimal.</p>
+          </div>
+          <div class="how-card">
+            <div class="how-num">02</div>
+            <h3>Gestion 360°</h3>
+            <p>Réservations, contrats, paiements, assurance, état des lieux, nettoyage : on gère tout, vous touchez votre part.</p>
+          </div>
+          <div class="how-card">
+            <div class="how-num">03</div>
+            <h3>Vous touchez vos revenus</h3>
+            <p>Versement automatique 48h après la fin de chaque location. Suivi en temps réel dans votre espace.</p>
+          </div>
+        </div>
+
+        <div class="section-title" style="margin-top:5rem">
+          <div class="title-block">
+            <div class="section-eyebrow">Côté locataire</div>
+            <h2>Réservez l'aventure en 3 clics.</h2>
+          </div>
+        </div>
+        <div class="how-grid">
+          <div class="how-card">
+            <div class="how-num">01</div>
+            <h3>Choisissez</h3>
+            <p>Parcourez le catalogue, comparez, filtrez par type, prix, équipements. Carte interactive disponible.</p>
+          </div>
+          <div class="how-card">
+            <div class="how-num">02</div>
+            <h3>Réservez</h3>
+            <p>Demande en ligne, contrat automatique, paiement sécurisé. Réponse du propriétaire sous 24h.</p>
+          </div>
+          <div class="how-card">
+            <div class="how-num">03</div>
+            <h3>Partez</h3>
+            <p>Remise des clés sur place ou en livraison. Assistance 24/7 incluse. Restitution simplifiée.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="cta-banner">
+          <div>
+            <div class="section-eyebrow" style="color:var(--gold)">Tarification claire</div>
+            <h2>Notre commission : <span class="accent">${settings().commissionRate}%</span> seulement.</h2>
+            <p>Aucun frais caché. ${settings().commissionRate}% prélevés uniquement quand votre véhicule est loué. Assurance, paperasse et SAV inclus.</p>
+            <button class="btn btn-terra" onclick="route('list-vehicle')">Mettre en location →</button>
+          </div>
+          <div class="cta-img">
+            <img src="https://images.unsplash.com/photo-1561361398-a8d72f2dad8e?w=900"/>
+          </div>
+        </div>
+      </div>
+    </section>
+  `;
+}
+
+// ------- INIT -------
+render();
+hydrateState();
+</script>
+</body>
+</html>
